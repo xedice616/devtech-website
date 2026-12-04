@@ -294,12 +294,13 @@ Each phase ends with a review; the next phase starts only after explicit approva
 
 - The official DevTech logo is provided by the team and stored unmodified in `frontend/public/brand/`.
   It must not be recreated, traced, recolored, or redesigned.
-- Received as an image in chat (2026-12-04): a "D" monogram with the "DevTech" wordmark ("Dev" in cream,
-  "Tech" in mint green) inside a glowing circular ring with an orbit line and a small star, on a near-black
-  background.
-- **Still needed:** the original source file(s), ideally SVG (or high-resolution transparent PNG), plus a
-  variant suitable for the cream/off-white site background if one exists. The supplied artwork is designed
-  for a dark background; how it is placed on light surfaces is decided in Phase 4 using only official files.
+- **Current file:** `frontend/public/brand/devtech-logo.jpeg` — 1254×1254 JPEG, 70 KB, added unmodified
+  (byte-identical to the file supplied by the team on 2026-12-04).
+- Artwork: a "D" monogram with the "DevTech" wordmark ("Dev" in cream, "Tech" in mint green) inside a glowing
+  circular ring with an orbit line and a small star, on a near-black background (background is part of the image).
+- Limitations: raster only (no SVG), no transparency, dark background baked in. It works as-is on dark surfaces
+  (e.g. a dark hero/footer, favicon/OG source). For placement on cream/light surfaces, an official vector or
+  transparent variant is preferred; how the logo is used is decided in Phase 4 using only official files.
 
 ## 16. Risks & trade-offs
 
@@ -317,7 +318,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 
 ## 17. Open items
 
-1. Official logo source files (SVG preferred) — see §15.
+1. Optional: official vector (SVG) / transparent logo variant for light backgrounds — see §15.
 2. Whether a person can hold multiple roles (mentor **and** speaker) or one primary `category` — decide before Phase 1 schema.
 3. Domain / Java base package (`az.devtech.website` is a placeholder) and canonical site URL.
 4. Production hosting and SMTP provider (Phase 7).
