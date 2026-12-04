@@ -2,8 +2,9 @@
 
 Java 25 · Spring Boot 4.2 · Spring Data JPA / Hibernate 7 · Flyway · PostgreSQL 18 · Maven (wrapper)
 
-> **Status:** Phase 1 complete — application foundation, database schema, error handling, OpenAPI, health.
-> Content endpoints arrive in Phase 2, the contact endpoint in Phase 3.
+> **Status:** Phase 2B complete — foundation, schema, error handling, OpenAPI, health, and the six bilingual
+> content endpoints (`/api/v1/tracks|people|projects|stories|partners|faqs`) serving **placeholder** content.
+> The contact endpoint arrives in Phase 3.
 
 ## Requirements
 
@@ -64,17 +65,25 @@ UTC JDBC time zone, RFC 9457 problem details, only `/actuator/health` exposed, n
 ```
 src/main/java/az/devtech/website/
 ├── DevtechWebsiteBackendApplication.java
-└── common/
-    ├── i18n/     Lang (az|en, default az), StringToLangConverter (?lang=), Translation,
-    │             TranslationResolver + ResolvedTranslation (requested → az fallback → excluded)
-    ├── web/      GlobalExceptionHandler (problem+json), FieldErrorItem, ValidationErrorCodes, ProblemTypes
-    └── config/   OpenApiConfig
+├── common/
+│   ├── i18n/        Lang (az|en, default az), StringToLangConverter (?lang=), Translation,
+│   │                TranslationResolver + ResolvedTranslation (requested → az fallback → excluded),
+│   │                ContentLocalizer (applies the resolver to a list, logs excluded items)
+│   ├── persistence/ BaseContentEntity, TranslationEntity + TranslationKey (parent_id, locale)
+│   ├── web/         GlobalExceptionHandler (problem+json), FieldErrorItem, ValidationErrorCodes, ProblemTypes,
+│   │                ContentResponses (Cache-Control: max-age=300, public), ApiDocs
+│   └── config/      OpenApiConfig
+└── track/ person/ project/ story/ partner/ faq/
+                     each: read-only @Immutable entity + translation entity, repository (one fetch-join query),
+                     service, response record, controller (GET /api/v1/<area>)
 src/main/resources/
 ├── application.yml, application-local.yml, application-prod.yml
-└── db/migration/V1__schema.sql
+└── db/migration/
+    ├── V1__schema.sql             schema (versioned, never edited after release)
+    └── R__content_<area>.sql      content per area (repeatable; placeholder data for now — see docs/CONTENT-GUIDE.md)
 ```
 
-Feature packages (`track`, `person`, `project`, `story`, `partner`, `faq`, `contact`) are added in Phases 2–3.
+The `contact` feature package is added in Phase 3.
 
 ## Database schema (V1)
 
@@ -89,15 +98,19 @@ All errors are `application/problem+json`. Validation errors carry `errors: [{fi
 `email.invalid`, `message.tooShort`, `fullName.required`; unsupported `?lang=` → `lang.invalid`.
 See [`../docs/API.md`](../docs/API.md).
 
-## Tests (Phase 1)
+## Tests
 
 | Test class | Covers |
 |---|---|
 | `LangTest`, `TranslationResolverTest` | Language parsing and translation fallback (unit) |
-| `SchemaMigrationTest` | Flyway V1 applied; all tables; translation PKs; slug/locale/enum/story/contact constraints; cascade delete |
+| `SchemaMigrationTest` | Flyway V1 + six `R__content_*` applied; all tables; translation PKs; slug/locale/enum/story/contact constraints; cascade delete |
+| `ContentApiTest` | All six endpoints: fields, `az` default, per-item fallback, exclusion, unpublished hidden, ordering, category filters, partner without translation, `Cache-Control`, `lang`/`category` 400s |
+| `ContentTranslationCompletenessTest` | CI gate on shipped content: every published item has `az` + `en` (partners: none or both); every endpoint serves all items in both languages without fallback |
 | `GlobalExceptionHandlerTest` | `?lang=` default/accept/reject, validation codes, malformed JSON, 404, 405, generic 500 without leaks |
 | `OperationalEndpointsTest` | Health UP, only health exposed, OpenAPI + Swagger UI served |
 | `ProdProfileTest` | Prod profile starts; API docs/Swagger disabled; health details hidden |
 | `DevtechWebsiteBackendApplicationTests` | Context loads |
 
-`TestOnlyController` lives in test sources only, to exercise the error handler before real endpoints exist.
+`TestOnlyController` lives in test sources only, to exercise the error handler independently of real endpoints.
+`ContentApiTest` and `SchemaMigrationTest` empty the content tables inside their rolled-back transactions
+(`support/ContentTables`), so the seeded placeholder content never affects them.

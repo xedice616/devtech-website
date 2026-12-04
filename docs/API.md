@@ -1,7 +1,8 @@
 # DevTech Website — REST API
 
-> Status: Phase 1 — error format, `?lang=` handling, health and OpenAPI implemented. Content endpoints: Phase 2; contact: Phase 3.
-> Once implemented, the live contract is the generated OpenAPI spec (`/v3/api-docs`, Swagger UI at
+> Status: Phase 2B — error format, `?lang=` handling, health, OpenAPI and the six content endpoints implemented
+> (served content is clearly marked placeholder data). Contact: Phase 3.
+> The live contract is the generated OpenAPI spec (`/v3/api-docs`, Swagger UI at
 > `/swagger-ui.html` — enabled locally and in CI, disabled in production by default).
 
 Base path: `/api/v1`. All endpoints are public; there is no authentication.
@@ -10,13 +11,13 @@ Base path: `/api/v1`. All endpoints are public; there is no authentication.
 
 | Topic | Rule |
 |---|---|
-| Language | `?lang=az\|en`. Missing → `az`. Unsupported → `400`. |
-| Fallback | If a requested translation is missing, the `az` text is returned and the item's `locale` field says which language was served. |
+| Language | `?lang=az\|en` (case-insensitive). Missing → `az`. Unsupported → `400` with error code `lang.invalid`. |
+| Fallback | Per item: if the requested translation is missing, the `az` text is returned and the item's `locale` field says which language was served. An item with neither is left out (and logged). Exception: partners are always listed — without any translation their `description` is `null` and `locale` equals the requested language. |
 | Filtering | Only published items (`is_published = true`). |
-| Ordering | `display_order` ascending (stories without a category filter: `occurred_on` descending). |
+| Ordering | `display_order` ascending, ties by id. Stories **without** a category filter: `occurred_on` descending, undated items (member stories) last, then `display_order`. |
 | Shape | Plain JSON arrays. No pagination (small datasets). |
 | Caching | Content responses send `Cache-Control: public, max-age=300`. |
-| Errors | RFC 9457 `application/problem+json`. |
+| Errors | RFC 9457 `application/problem+json`. Unknown filter value (e.g. `category=ADMIN`) → `400` with code `category.invalid`. Error responses carry no `Cache-Control`. |
 | Field names | camelCase in JSON. |
 
 ## Content endpoints
@@ -24,7 +25,7 @@ Base path: `/api/v1`. All endpoints are public; there is no authentication.
 | Method | Path | Query parameters | Section |
 |---|---|---|---|
 | GET | `/tracks` | `lang` | Find Your Path |
-| GET | `/people` | `lang`, `category` = `TEAM` \| `MENTOR` \| `SPEAKER` (comma-separated, e.g. `MENTOR,SPEAKER`) | Team · Mentors & Speakers |
+| GET | `/people` | `lang`, `category` = `TEAM` \| `MENTOR` \| `SPEAKER` (optional; comma-separated `MENTOR,SPEAKER` or repeated; omitted → all) | Team · Mentors & Speakers |
 | GET | `/projects` | `lang` | Projects (includes full description for the detail dialog) |
 | GET | `/stories` | `lang`, `category` = `ACTIVITY` \| `MEMBER_STORY` (optional; omitted → both) | Stories |
 | GET | `/partners` | `lang` | Partners |
@@ -35,7 +36,7 @@ Base path: `/api/v1`. All endpoints are public; there is no authentication.
 ```json
 [
   {
-    "slug": "backend-java",
+    "slug": "backend",
     "locale": "en",
     "title": "Backend with Java",
     "shortDescription": "…",
@@ -48,7 +49,7 @@ Base path: `/api/v1`. All endpoints are public; there is no authentication.
 ]
 ```
 
-### Response fields (planned)
+### Response fields
 
 | Resource | Fields |
 |---|---|

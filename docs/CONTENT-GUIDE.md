@@ -3,8 +3,8 @@
 How to add or change website content (learning tracks, people, projects, stories, partners, FAQ)
 **without** an admin panel.
 
-> Status: **process defined** (Phase 0). The SQL files referenced here are created in Phase 2.
-> Concrete copy-paste examples will be added then.
+> Status: **in use** (Phase 2B). All six content files exist and currently hold **placeholder** content
+> (marked "Nümunə" / "Sample" / "[Placeholder]") that must be replaced with approved real content before launch.
 
 ## Where content lives
 
@@ -30,6 +30,33 @@ R__content_stories.sql    R__content_partners.sql   R__content_faqs.sql
   (foreign keys with `ON DELETE CASCADE`).
 - **Never** put content into versioned `V<n>__*.sql` files — those are for schema changes only and must not be
   edited after release.
+
+## Example: adding a learning track
+
+Each file has two blocks: base rows (language-independent fields), then translations joined to them by `slug`.
+To add an item, add one row to each block — one base row and **two** translation rows (`az` and `en`):
+
+```sql
+INSERT INTO learning_track (slug, display_order, level, technologies, icon_key) VALUES
+    ('backend',  10, 'BEGINNER', ARRAY['Java', 'Spring Boot', 'PostgreSQL'], 'server'),
+    ('devops',   50, 'ADVANCED', ARRAY['Docker', 'Linux'],                   'cloud');   -- new
+
+INSERT INTO learning_track_translation (learning_track_id, locale, title, short_description, description, skills)
+SELECT t.id, v.locale, v.title, v.short_description, v.description, v.skills
+FROM (VALUES
+    -- …existing rows…
+    ('devops', 'az', 'DevOps', 'Qısa təsvir…', 'Ətraflı təsvir…', ARRAY['CI/CD', 'Konteynerlər']),   -- new
+    ('devops', 'en', 'DevOps', 'Short description…', 'Full description…', ARRAY['CI/CD', 'Containers'])  -- new
+) AS v (slug, locale, title, short_description, description, skills)
+JOIN learning_track t ON t.slug = v.slug;
+```
+
+A misspelled slug in the translation block silently matches nothing — the completeness test
+(`ContentTranslationCompletenessTest`, part of `./mvnw verify` and CI) then fails because the item lacks a translation.
+
+Area-specific notes:
+- **Partners:** `description` is optional. A partner may have no translation rows at all, but never just one language.
+- **People:** never add a real person's name, photo or profile links without their consent.
 
 ## Rules for every content item
 

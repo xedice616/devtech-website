@@ -336,9 +336,16 @@ Each phase ends with a review; the next phase starts only after explicit approva
 |---|---|
 | 0 · Foundation | ✅ Complete (2026-12-04) |
 | 1 · Backend foundation | ✅ Complete (2026-12-05) — see `backend/README.md` |
-| 2–7 | Not started |
+| 2A · Product strategy & UX docs | ✅ Complete (2026-12-05) — `docs/PRODUCT-STRATEGY.md` and related docs |
+| 2B · Bilingual content API | ✅ Complete (2026-12-05) — six GET endpoints, placeholder content; see `docs/API.md` |
+| 3–7 | Not started |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
 - Problem `type` URIs use URNs (`urn:devtech:problem:validation`, `urn:devtech:problem:internal-error`) because no domain is confirmed yet.
 - Validation error codes follow `<field>.<reason>` with reasons `required`, `invalid`, `tooShort`, `tooLong` (others: constraint name).
+
+Phase 2B notes:
+- All content in `R__content_*.sql` is **placeholder** data (marked "Nümunə" / "Sample" / "[Placeholder]"; no real people, organizations or URLs). It must be replaced with approved real content before launch.
+- Partners are listed even without a translation (description optional); every other item without an `az` or requested-language translation is excluded.
+- `ContentTranslationCompletenessTest` is the CI gate for CONTENT-GUIDE rule 1 (both languages required).

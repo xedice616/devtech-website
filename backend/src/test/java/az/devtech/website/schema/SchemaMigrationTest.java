@@ -1,6 +1,8 @@
 package az.devtech.website.schema;
 
 import az.devtech.website.AbstractIntegrationTest;
+import az.devtech.website.support.ContentTables;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,12 +20,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Verifies V1__schema.sql against a real PostgreSQL: migration state, tables, and the constraints that
  * protect content integrity. Each test runs in a transaction that is rolled back.
  * A test asserts at most one failing statement, because PostgreSQL aborts the transaction after an error.
+ * Content tables are emptied first (inside the transaction) so the seeded placeholder content does not interfere.
  */
 @Transactional
 class SchemaMigrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void emptyContentTables() {
+        ContentTables.deleteAll(jdbc);
+    }
 
     // ------------------------------------------------------------------ migration state
 
@@ -35,6 +43,17 @@ class SchemaMigrationTest extends AbstractIntegrationTest {
         assertThat(history).isNotEmpty();
         assertThat(history.getFirst()).containsEntry("version", "1").containsEntry("success", true);
         assertThat(history).allSatisfy(row -> assertThat(row.get("success")).isEqualTo(true));
+    }
+
+    @Test
+    void repeatableContentMigrationsApplied() {
+        List<String> scripts = jdbc.queryForList(
+                "SELECT script FROM flyway_schema_history WHERE version IS NULL AND success ORDER BY script",
+                String.class);
+
+        assertThat(scripts).containsExactly(
+                "R__content_faqs.sql", "R__content_partners.sql", "R__content_people.sql",
+                "R__content_projects.sql", "R__content_stories.sql", "R__content_tracks.sql");
     }
 
     @Test
