@@ -25,7 +25,7 @@ Tests start their own PostgreSQL 18.7 container (Testcontainers) — the Compose
 # 1. From the repository root: start PostgreSQL + Mailpit
 docker compose up -d
 
-# 2. In backend/: create .env from the example and set DB_PASSWORD (= POSTGRES_PASSWORD in the root .env)
+# 2. In backend/: create .env from the example and set DEVTECH_DB_PASSWORD (= POSTGRES_PASSWORD in the root .env)
 cp .env.example .env
 
 # 3. Start the application (profile "local" is the default)
@@ -42,9 +42,9 @@ Flyway applies `src/main/resources/db/migration` on startup.
 
 ### Local pitfalls
 
-- **OS environment variables win over `backend/.env`.** If your machine defines `DB_URL`, `DB_USERNAME` or
-  `DB_PASSWORD` globally (e.g. for another project), the application connects to *that* database. Check with
-  `echo $DB_URL` (Git Bash) or `$env:DB_URL` (PowerShell) before starting.
+- **OS environment variables win over `backend/.env`.** All backend variables use the `DEVTECH_` prefix, so
+  generic machine-wide variables from other projects (e.g. `DB_URL`) are ignored. Only a globally set
+  `DEVTECH_*` variable would override `.env`.
 - **Port 8080 already in use** (e.g. another project's container): run on another port with
   `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`.
 
@@ -52,9 +52,9 @@ Flyway applies `src/main/resources/db/migration` on startup.
 
 | Profile | When | Datasource | Swagger / API docs | Health details |
 |---|---|---|---|---|
-| `local` | default when no profile is set | `DB_URL` / `DB_USERNAME` default to Compose values; `DB_PASSWORD` required; reads `backend/.env` | on | shown |
+| `local` | default when no profile is set | `DEVTECH_DB_URL` / `DEVTECH_DB_USERNAME` default to Compose values; `DEVTECH_DB_PASSWORD` required; reads `backend/.env` | on | shown |
 | `test` | integration tests | Testcontainers (`@ServiceConnection`) | on | hidden |
-| `prod` | `SPRING_PROFILES_ACTIVE=prod` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` all required | off | hidden |
+| `prod` | `SPRING_PROFILES_ACTIVE=prod` | `DEVTECH_DB_URL`, `DEVTECH_DB_USERNAME`, `DEVTECH_DB_PASSWORD` all required | off | hidden |
 
 Shared settings (`application.yml`): `ddl-auto=validate` (Flyway owns the schema), `open-in-view=false`,
 UTC JDBC time zone, RFC 9457 problem details, only `/actuator/health` exposed, no stack traces in responses.

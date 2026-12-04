@@ -5,9 +5,9 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/devtech}
-    username: ${DB_USERNAME:devtech}
-    password: ${DB_PASSWORD}
+    url: ${DEVTECH_DB_URL:jdbc:postgresql://localhost:5432/devtech}
+    username: ${DEVTECH_DB_USERNAME:devtech}
+    password: ${DEVTECH_DB_PASSWORD}
 
 management:
   endpoint:

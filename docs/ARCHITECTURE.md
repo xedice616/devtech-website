@@ -251,7 +251,7 @@ sequenceDiagram
 - `contact_message`: `id, full_name, email, subject, message, locale, ip_hash (salted SHA-256), email_status (PENDING/SENT/FAILED), email_attempts, last_error, created_at, sent_at`.
 - Validation: full name 2–100; email valid ≤ 254; subject 3–150 (CR/LF stripped); message 10–5000; trimmed.
 - Errors: RFC 9457 `ProblemDetail` with `errors: [{field, code}]`; mirrored client-side with zod.
-- Email: plain text to `CONTACT_RECIPIENT_EMAIL`, `Reply-To` = visitor address.
+- Email: plain text to `DEVTECH_CONTACT_RECIPIENT_EMAIL`, `Reply-To` = visitor address.
 - The visitor gets an on-screen confirmation only — no email to arbitrary addresses (prevents spam relay abuse).
 - Rate limit: 3 / 10 min and 10 / day per IP (Bucket4j, in-memory, single instance).
 
@@ -269,6 +269,10 @@ devtech-website/
 ## 13. Security & validation
 
 - All secrets and addresses via environment variables; only `.env.example` files with placeholders are committed.
+- Backend variables carry the **`DEVTECH_` prefix** (decided 2026-12-05, see §16):
+  `DEVTECH_DB_URL DEVTECH_DB_USERNAME DEVTECH_DB_PASSWORD DEVTECH_MAIL_HOST DEVTECH_MAIL_PORT DEVTECH_MAIL_USERNAME
+  DEVTECH_MAIL_PASSWORD DEVTECH_CONTACT_RECIPIENT_EMAIL DEVTECH_CONTACT_FROM_EMAIL DEVTECH_IP_HASH_SALT`.
+  Frontend (`API_INTERNAL_URL`) and Compose (`POSTGRES_*`, `MAILPIT_*`) names are unchanged.
 - Backend trusts `X-Forwarded-For` from the Next.js hop only (`server.forward-headers-strategy`) so the rate limiter sees real client IPs.
 - Bean Validation, request body limit (~16 KB), React auto-escaping; FAQ answers / story bodies are plain text — no raw HTML.
 - Next.js headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`.
@@ -313,7 +317,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | ISR staleness (≤ ~1 h) | Acceptable; optional secret-protected revalidation hook in Phase 7 |
 | In-memory rate limit = single instance | Fine at this scale; swap to DB-backed limiter if scaled out |
 | Proxy misconfiguration breaks per-IP limits | Explicit trusted-proxy config + test |
-| Generic env var names (`DB_URL`, …) collide with other projects on a developer machine — OS environment variables override `backend/.env` | Observed in Phase 1 (user-level `DB_URL` pointed at another project's database; Flyway refused to touch it because its schema was non-empty). Resolution pending — see §17 |
+| Generic env var names (`DB_URL`, …) collide with other projects on a developer machine — OS environment variables override `backend/.env` | Observed in Phase 1 (user-level `DB_URL` pointed at another project's database; Flyway refused to touch it because its schema was non-empty). **Resolved 2026-12-05:** backend variables renamed with the `DEVTECH_` prefix (§13) |
 | Bleeding-edge tooling (e.g. TypeScript 7) | Pinned to officially supported versions (§3) |
 | Email deliverability in production | Transactional SMTP provider with SPF/DKIM on the sender domain |
 
@@ -324,8 +328,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 3. Domain / Java base package (`az.devtech.website` is a placeholder) and canonical site URL.
 4. Production hosting and SMTP provider (Phase 7).
 5. Real bilingual content vs. clearly marked placeholders in Phase 2.
-6. Environment variable collision on developer machines (§16): either prefix the backend variables
-   (e.g. `DEVTECH_DB_URL`) or remove conflicting user-level variables locally.
+6. ~~Environment variable collision on developer machines~~ — resolved with the `DEVTECH_` prefix (§13, §16).
 
 ## 18. Implementation status
 

@@ -69,7 +69,7 @@ V1 has exactly **one end-user role** and **one internal operational role**. Neit
 |---|---|---|---|---|
 | **Visitor** | Anyone on the internet | Browse all sections in AZ or EN; open project/story details; follow external links; submit the contact form | All **published** content; their own contact confirmation | Public website, no registration |
 | **Content maintainer** (not an app role) | DevTech team members with repository access | Add, edit, hide or remove content and translations; replace images; review changes | Repository, local development environment | Git pull requests + Flyway content migrations ([CONTENT-GUIDE.md](CONTENT-GUIDE.md)) |
-| **Contact recipient** (not an app role) | The DevTech team inbox (`CONTACT_RECIPIENT_EMAIL`) | Receive contact notifications; reply using Reply-To | Contact notification emails | Email; no in-app message viewer (approved decision) |
+| **Contact recipient** (not an app role) | The DevTech team inbox (`DEVTECH_CONTACT_RECIPIENT_EMAIL`) | Receive contact notifications; reply using Reply-To | Contact notification emails | Email; no in-app message viewer (approved decision) |
 
 **Mentors, speakers and team members appear as content, not as users.** They don't log in. Their profiles are published by the content maintainers.
 

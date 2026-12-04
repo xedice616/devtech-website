@@ -3,9 +3,9 @@
 
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${DEVTECH_DB_URL}
+    username: ${DEVTECH_DB_USERNAME}
+    password: ${DEVTECH_DB_PASSWORD}
 
 management:
   endpoint:

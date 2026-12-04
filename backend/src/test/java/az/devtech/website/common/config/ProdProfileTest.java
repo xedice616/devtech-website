@@ -15,13 +15,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The production profile must not expose API docs or health details.
- * DB_* values are dummies: the actual connection comes from the Testcontainer (@ServiceConnection),
+ * DEVTECH_DB_* values are dummies: the actual connection comes from the Testcontainer (@ServiceConnection),
  * which proves the prod profile starts when its required variables are present.
  */
 @SpringBootTest(properties = {
-        "DB_URL=jdbc:postgresql://placeholder.invalid:5432/unused",
-        "DB_USERNAME=unused",
-        "DB_PASSWORD=unused"
+        "DEVTECH_DB_URL=jdbc:postgresql://placeholder.invalid:5432/unused",
+        "DEVTECH_DB_USERNAME=unused",
+        "DEVTECH_DB_PASSWORD=unused"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("prod")
