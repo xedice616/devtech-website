@@ -29,7 +29,9 @@ devtech-website/
 ├── docs/
 │   ├── ARCHITECTURE.md  Approved architecture, pinned versions, roadmap
 │   ├── API.md           REST API design
-│   └── CONTENT-GUIDE.md How to update website content
+│   ├── CONTENT-GUIDE.md How to update website content
+│   ├── PRODUCT-STRATEGY.md, USER-PERSONAS.md, INFORMATION-ARCHITECTURE.md,
+│   └── USER-JOURNEYS.md, UX-WIREFRAMES.md   Product & UX architecture (V1)
 ├── docker-compose.yml   Local infrastructure: PostgreSQL + Mailpit
 ├── .env.example         Compose variables (copy to .env)
 └── README.md
@@ -70,6 +72,9 @@ Stop: `docker compose down` · Stop and delete database data: `docker compose do
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Content guide](docs/CONTENT-GUIDE.md)
+- Product & UX (V1): [Strategy](docs/PRODUCT-STRATEGY.md) · [Personas](docs/USER-PERSONAS.md) ·
+  [Information architecture](docs/INFORMATION-ARCHITECTURE.md) · [User journeys](docs/USER-JOURNEYS.md) ·
+  [Wireframes & responsive strategy](docs/UX-WIREFRAMES.md)
 
 ## Brand
 
