@@ -1,6 +1,6 @@
 # DevTech Website — REST API
 
-> Status: **design** (Phase 0). Implemented in Phase 2 (content) and Phase 3 (contact).
+> Status: Phase 1 — error format, `?lang=` handling, health and OpenAPI implemented. Content endpoints: Phase 2; contact: Phase 3.
 > Once implemented, the live contract is the generated OpenAPI spec (`/v3/api-docs`, Swagger UI at
 > `/swagger-ui.html` — enabled locally and in CI, disabled in production by default).
 
@@ -90,8 +90,9 @@ Request:
 
 ```json
 {
-  "type": "https://devtech/problems/validation",
+  "type": "urn:devtech:problem:validation",
   "title": "Validation failed",
+  "detail": "The request contains invalid fields.",
   "status": 400,
   "errors": [
     { "field": "email", "code": "email.invalid" },
@@ -101,7 +102,10 @@ Request:
 ```
 
 Error **codes** (not human text) are returned; the frontend translates them into AZ/EN.
-The exact list of codes is finalized in Phase 3. The `type` URI base is a placeholder until the domain is confirmed.
+Codes follow `<field>.<reason>`; reasons implemented in Phase 1: `required`, `invalid`, `tooShort`, `tooLong`
+(other constraints: the constraint name, e.g. `min`). The contact-specific list is finalized in Phase 3.
+Problem types are URNs (`urn:devtech:problem:validation`, `urn:devtech:problem:internal-error`) until a domain is confirmed.
+Other errors (404, 405, malformed JSON) are also returned as `application/problem+json`; `500` responses never include internal details.
 
 ## Operational endpoints
 

@@ -1,0 +1,21 @@
+# Local development profile (default when no profile is set).
+# Reads backend/.env if present (copy backend/.env.example). Defaults match docker-compose.yml.
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/devtech}
+    username: ${DB_USERNAME:devtech}
+    password: ${DB_PASSWORD}
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

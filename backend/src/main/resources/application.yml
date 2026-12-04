@@ -1,0 +1,49 @@
+# Shared configuration for all profiles.
+# Profile-specific files: application-local.yml (default), application-prod.yml.
+# Connection settings and secrets are never defined here — see the profile files and .env.example.
+
+spring:
+  application:
+    name: devtech-website-backend
+  profiles:
+    # Used only when no profile is set explicitly. Production must set SPRING_PROFILES_ACTIVE=prod.
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only validates that entities match it.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  # Disabled by default; enabled explicitly in local/test profiles.
+  api-docs:
+    enabled: false
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html
+  paths-to-match: /api/**

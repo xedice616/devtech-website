@@ -37,7 +37,7 @@ Verified for compatibility on 2026-12-04.
 | Node.js | **24** (LTS) | Next.js 16.5 requires `>=20.9.0` |
 | PostgreSQL image | **`postgres:18.7-alpine`** | 18.x chosen over 19.x (newer major) for maturity. Data volume mounted at `/var/lib/postgresql` as required by 18+ images |
 | Mailpit image | **`axllent/mailpit:v1.34.1`** | Local SMTP catcher |
-| Maven | **3.9.16** (via Maven Wrapper) | Maven 4.0 is still a release candidate — not used |
+| Maven | **3.10.2** (via Maven Wrapper 3.3.4, `only-script`) | Latest stable 3.x (corrected in Phase 1 — Phase 0 listed 3.9.16 after checking only the 3.9 line). Maven 4.0 is still a release candidate — not used |
 
 ### Backend (Maven)
 
@@ -313,6 +313,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | ISR staleness (≤ ~1 h) | Acceptable; optional secret-protected revalidation hook in Phase 7 |
 | In-memory rate limit = single instance | Fine at this scale; swap to DB-backed limiter if scaled out |
 | Proxy misconfiguration breaks per-IP limits | Explicit trusted-proxy config + test |
+| Generic env var names (`DB_URL`, …) collide with other projects on a developer machine — OS environment variables override `backend/.env` | Observed in Phase 1 (user-level `DB_URL` pointed at another project's database; Flyway refused to touch it because its schema was non-empty). Resolution pending — see §17 |
 | Bleeding-edge tooling (e.g. TypeScript 7) | Pinned to officially supported versions (§3) |
 | Email deliverability in production | Transactional SMTP provider with SPF/DKIM on the sender domain |
 
@@ -323,3 +324,18 @@ Each phase ends with a review; the next phase starts only after explicit approva
 3. Domain / Java base package (`az.devtech.website` is a placeholder) and canonical site URL.
 4. Production hosting and SMTP provider (Phase 7).
 5. Real bilingual content vs. clearly marked placeholders in Phase 2.
+6. Environment variable collision on developer machines (§16): either prefix the backend variables
+   (e.g. `DEVTECH_DB_URL`) or remove conflicting user-level variables locally.
+
+## 18. Implementation status
+
+| Phase | Status |
+|---|---|
+| 0 · Foundation | ✅ Complete (2026-12-04) |
+| 1 · Backend foundation | ✅ Complete (2026-12-05) — see `backend/README.md` |
+| 2–7 | Not started |
+
+Phase 1 notes:
+- `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
+- Problem `type` URIs use URNs (`urn:devtech:problem:validation`, `urn:devtech:problem:internal-error`) because no domain is confirmed yet.
+- Validation error codes follow `<field>.<reason>` with reasons `required`, `invalid`, `tooShort`, `tooLong` (others: constraint name).

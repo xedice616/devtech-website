@@ -1,0 +1,6 @@
+# Integration-test profile. The datasource is provided by Testcontainers (@ServiceConnection).
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

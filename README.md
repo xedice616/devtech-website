@@ -3,8 +3,9 @@
 Official website of the **DevTech** technology community — a bilingual (Azerbaijani / English) single-page site
 presenting the community, its team, mentors, projects, activities, partners, and opportunities.
 
-> **Project status:** Phase 0 — project foundation. Application code is added in later phases
-> (backend: Phase 1, frontend: Phase 4). See the [roadmap](docs/ARCHITECTURE.md#14-roadmap).
+> **Project status:** Phase 1 complete — backend foundation (Spring Boot app, database schema, error handling,
+> OpenAPI, health). Next: Phase 2 (bilingual content API). Frontend is added in Phase 4.
+> See the [roadmap](docs/ARCHITECTURE.md#14-roadmap).
 
 ## Tech stack
 
@@ -24,7 +25,7 @@ Exact pinned versions: [docs/ARCHITECTURE.md § 3](docs/ARCHITECTURE.md#3-pinned
 ```
 devtech-website/
 ├── frontend/            Next.js application (Phase 4+)
-├── backend/             Spring Boot application (Phase 1+)
+├── backend/             Spring Boot application — see backend/README.md
 ├── docs/
 │   ├── ARCHITECTURE.md  Approved architecture, pinned versions, roadmap
 │   ├── API.md           REST API design
@@ -37,7 +38,7 @@ devtech-website/
 ## Prerequisites
 
 - Docker Desktop (Docker Engine + Compose v2)
-- Java 25 — from Phase 1
+- Java 25 — backend (see [backend/README.md](backend/README.md) for running and testing)
 - Node.js 24 — from Phase 4
 
 ## Local infrastructure
