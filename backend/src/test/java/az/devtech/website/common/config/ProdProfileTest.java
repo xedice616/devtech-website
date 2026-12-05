@@ -3,6 +3,8 @@ package az.devtech.website.common.config;
 import az.devtech.website.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.logging.LoggingInitializationContext;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
@@ -11,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -46,6 +50,9 @@ class ProdProfileTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private ConfigurableEnvironment environment;
+
     @Test
     void openApiAndSwaggerAreDisabled() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
@@ -56,6 +63,24 @@ class ProdProfileTest {
     /** Production logs are JSON lines with the request id and without the visitor's personal data. */
     @Test
     void logsAreStructuredJsonWithRequestIdAndNoPersonalData(CapturedOutput output) throws Exception {
+        // Logback is configured once per JVM by whichever test context starts first, so apply this context's
+        // (prod) logging configuration explicitly and restore the default afterwards — independent of test order.
+        LoggingSystem logging = LoggingSystem.get(getClass().getClassLoader());
+        reinitialize(logging, environment);
+        try {
+            assertProdLogLine(output);
+        } finally {
+            reinitialize(logging, new StandardEnvironment());
+        }
+    }
+
+    private static void reinitialize(LoggingSystem logging, ConfigurableEnvironment env) {
+        logging.cleanUp();
+        logging.beforeInitialize();
+        logging.initialize(new LoggingInitializationContext(env), null, null);
+    }
+
+    private void assertProdLogLine(CapturedOutput output) throws Exception {
         mvc.perform(post("/api/v1/contact").contentType(MediaType.APPLICATION_JSON)
                         .header("X-Request-Id", "prodtest-request-0001")
                         .content("""
