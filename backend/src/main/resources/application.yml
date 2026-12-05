@@ -20,9 +20,30 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  # Contact notifications (Mailpit locally: no authentication, nothing leaves the machine).
+  mail:
+    host: ${DEVTECH_MAIL_HOST:localhost}
+    port: ${DEVTECH_MAIL_PORT:1025}
+    username: ${DEVTECH_MAIL_USERNAME:}
+    password: ${DEVTECH_MAIL_PASSWORD:}
+    properties:
+      # JavaMail waits forever by default; a stuck SMTP server must not pin a worker thread.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
+# Contact form. Blank addresses disable notifications (messages stay PENDING); a blank salt stores no IP hash.
+devtech:
+  contact:
+    recipient-email: ${DEVTECH_CONTACT_RECIPIENT_EMAIL:}
+    from-email: ${DEVTECH_CONTACT_FROM_EMAIL:}
+    ip-hash-salt: ${DEVTECH_IP_HASH_SALT:}
 
 server:
   shutdown: graceful
+  # Client IP from X-Forwarded-For when the request comes through a trusted internal proxy (the Next.js server);
+  # used by the contact rate limiter (ARCHITECTURE §13).
+  forward-headers-strategy: native
   error:
     include-stacktrace: never
     include-message: never
@@ -30,6 +51,10 @@ server:
     include-exception: false
 
 management:
+  health:
+    mail:
+      # An SMTP outage must not mark the backend DOWN: messages are still stored and the notification is retried.
+      enabled: false
   endpoints:
     web:
       exposure:

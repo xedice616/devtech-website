@@ -15,5 +15,6 @@ export const fraunces = Fraunces({
   subsets: ["latin", "latin-ext"],
   display: "swap",
   axes: ["opsz", "SOFT"],
+  style: ["normal", "italic"], // italic is used only for the hero's accented phrase
   variable: "--font-fraunces",
 });

@@ -6,8 +6,10 @@ import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,14 +17,18 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Turns exceptions into RFC 9457 {@code application/problem+json} responses.
  *
  * <ul>
  *   <li>Request body validation → {@code 400} with {@code errors: [{field, code}]}.</li>
+ *   <li>Programmatic validation ({@link RequestValidationException}) → the same {@code 400} format.</li>
  *   <li>Invalid request parameter (e.g. {@code ?lang=fr}) → {@code 400} with {@code <param>.invalid}.</li>
+ *   <li>{@link RateLimitExceededException} → {@code 429} with {@code Retry-After}.</li>
  *   <li>Standard Spring MVC errors (404, 405, malformed JSON, …) → handled by the base class as problem details.</li>
  *   <li>Anything unexpected → {@code 500} with a generic message; details are logged, never returned.</li>
  * </ul>
@@ -38,12 +44,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 
-        List<FieldErrorItem> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new FieldErrorItem(error.getField(), ValidationErrorCodes.codeFor(error)))
-                .distinct()
-                .toList();
-
-        return ResponseEntity.badRequest().body(validationProblem(errors));
+        return ResponseEntity.badRequest().body(validationProblem(fieldErrors(ex.getBindingResult().getFieldErrors())));
     }
 
     @Override
@@ -60,6 +61,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(validationProblem(errors));
     }
 
+    @ExceptionHandler(RequestValidationException.class)
+    public ResponseEntity<ProblemDetail> handleRequestValidation(RequestValidationException ex) {
+        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(validationProblem(fieldErrors(ex.getErrors().getFieldErrors())));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS, "Too many requests. Please try again later.");
+        problem.setType(ProblemTypes.RATE_LIMITED);
+        problem.setTitle("Too many requests");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);
@@ -68,6 +87,31 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setType(ProblemTypes.INTERNAL_ERROR);
         problem.setTitle("Internal server error");
         return problem;
+    }
+
+    /**
+     * One error per field: an empty value violates both {@code @NotBlank} and {@code @Size}, but the visitor should
+     * read "required", not "too short". Bean Validation reports violations in no fixed order, so the code is chosen
+     * by a fixed priority: {@code required} → {@code tooShort} → {@code tooLong} → {@code invalid} → others.
+     */
+    static List<FieldErrorItem> fieldErrors(List<FieldError> errors) {
+        Map<String, FieldErrorItem> byField = new LinkedHashMap<>();
+        for (FieldError error : errors) {
+            FieldErrorItem item = new FieldErrorItem(error.getField(), ValidationErrorCodes.codeFor(error));
+            byField.merge(item.field(), item, (kept, next) -> priority(next) < priority(kept) ? next : kept);
+        }
+        return List.copyOf(byField.values());
+    }
+
+    private static int priority(FieldErrorItem item) {
+        String reason = item.code().substring(item.code().lastIndexOf('.') + 1);
+        return switch (reason) {
+            case "required" -> 0;
+            case "tooShort" -> 1;
+            case "tooLong" -> 2;
+            case "invalid" -> 3;
+            default -> 4;
+        };
     }
 
     private static ProblemDetail validationProblem(List<FieldErrorItem> errors) {

@@ -1,6 +1,6 @@
 # DevTech Website — Frontend
 
-Next.js 16 (App Router) · TypeScript 5.9 · Tailwind CSS 4 · next-intl 4
+Next.js 16 (App Router) · TypeScript 5.9 · Tailwind CSS 4 · next-intl 4 · three.js (hero only, lazy-loaded)
 
 > **Status:** design system complete — tokens, UI primitives, header / mobile menu / language switcher / footer,
 > AZ/EN routing and a live style guide. The landing page is a **skeleton** (the ten anchored sections show only
@@ -36,6 +36,10 @@ npm run build          # production build
 | Test file | Covers |
 |---|---|
 | `src/styles/tokens.test.ts` | Palette and semantic roles exist; **WCAG AA contrast** of every role pair on light and dark surfaces |
+| `src/lib/api/api.test.ts` | Content client (query params, 1 h cache; missing URL, HTTP error, network error or non-list body → `ok:false`, never throws); contact client outcome per status (202/400/429/other) |
+| `src/lib/validation/contact.test.ts` | Contact rules and limits, normalisation (trim, CR/LF in subject), server error code parsing |
+| `src/components/sections/__tests__/ContactForm.test.tsx` | Client validation before any request, request body (normalised, `locale`, honeypot), loading state, success + focus, server `400` codes on fields, `429`, `5xx`/network → failure banner with input kept, axe |
+| `src/lib/format.test.ts` | Dates in both languages without day shift, date parts, "upcoming" |
 | `src/messages.test.ts` | `az.json` / `en.json` identical keys and ICU placeholders, no empty strings, nav labels for all sections, enum labels for every backend code |
 | `src/config/sections.test.ts` | Approved section order and anchors, 7 header links, 8 footer links |
 | `src/components/ui/__tests__/*` | Button (loading/busy), Alert roles, Avatar initials (AZ letters), Section landmarks, fields (label/hint/error wiring), Accordion, Tabs (keyboard), Dialog (open/close/Esc/focus return) — each with an axe check |
@@ -55,14 +59,25 @@ frontend/
     ├── components/
     │   ├── ui/          design-system primitives (see docs/DESIGN-SYSTEM.md §5)
     │   ├── layout/      PageShell, Header, MobileMenu, LanguageSwitcher, Footer, SkipLink, Logo, ActiveSection
+    │   ├── hero/        Hero (#home), HeroStage, scene/ (WebGL light field) — see docs/DESIGN-SYSTEM.md §8
+    │   ├── mascot/      Firefly (SVG character), MascotGuide (global guide), mascot-logic
+    │   ├── stickers/    Sticker + StickerNote (hand-drawn sticker language)
     │   ├── styleguide/  interactive demos for the style guide
-    │   ├── cards/       (sections phase)
-    │   └── sections/    (sections phase)
-    ├── lib/             cn.ts, design-tokens.ts (token parser + WCAG contrast); api/, validation/, hooks/ (later)
-    ├── styles/          tokens.css — the design tokens
+    │   └── sections/    the nine content sections (About … Contact), their client parts and shared.tsx
+    ├── lib/             cn.ts, accent-text.ts, design-tokens.ts, format.ts (UTC dates), images.ts
+    │   ├── api/         types.ts, content.server.ts (server-only GETs), contact.ts (POST /api/v1/contact)
+    │   └── validation/  contact.ts — contact form rules mirroring docs/ARCHITECTURE.md §11
+    ├── styles/          tokens.css; motion.css; mascot.css; stickers.css; sections.css
     └── test/            Vitest setup, renderIntl, axe helper
 ```
 
 ## Environment
 
-Copy `.env.example` to `.env.local`. `API_INTERNAL_URL` is not used yet (the API client arrives with the sections).
+Copy `.env.example` to `.env.local`. `API_INTERNAL_URL` is the backend base URL as seen from the Next.js server:
+
+- **Content:** `page.tsx` renders on request and fetches the six content endpoints server-side (4 s timeout,
+  cached ~1 hour). If the backend is unreachable, the page still renders and each data section shows a
+  "temporarily unavailable" state. The build never calls the backend.
+- **Contact form:** the browser posts to `/api/v1/contact` on the same origin; `next.config.ts` rewrites `/api/*` to
+  `API_INTERNAL_URL`. Rewrites are fixed at **build** time, so set `API_INTERNAL_URL` when running `next build`
+  (without it there is no rewrite and the form reports a failure). Only a `202` counts as sent.

@@ -119,8 +119,18 @@
       "SUPPORTER": "Supporter"
     }
   },
-  "home": {
-    "sectionPending": "This section's content will be added in the next phase."
+  "hero": {
+    "eyebrow": "DevTech · Technology community",
+    "title": "Build your path in tech, <accent>together</accent>.",
+    "lead": "A community that comes together to learn, build projects and grow alongside mentors.",
+    "primaryCta": "Find your path",
+    "secondaryCta": "Contact us",
+    "scrollCue": "Enter",
+    "scrollCueLabel": "Go to the next section: About",
+    "hint": "Move the cursor · click to send a ripple through the lights",
+    "hintTouch": "Tap to send a ripple through the lights",
+    "guideNote": "your little guide",
+    "lightNote": "find your light"
   },
   "notFound": {
     "title": "Page not found",
@@ -150,7 +160,9 @@
       "disclosure": "Accordion and tabs",
       "dialog": "Dialog",
       "avatars": "Avatars",
-      "brand": "Logo and brand surfaces"
+      "brand": "Logo and brand surfaces",
+      "mascot": "Mascot — the little guide",
+      "stickers": "Stickers"
     },
     "surfaceLight": "Light surface",
     "surfaceDark": "Dark brand surface",
@@ -160,6 +172,177 @@
     "tabTwo": "Second tab",
     "successMessage": "The action completed successfully.",
     "errorMessage": "Something went wrong. Please try again.",
-    "infoMessage": "An informational message."
+    "infoMessage": "An informational message.",
+    "expressions": {
+      "happy": "Happy",
+      "curious": "Curious",
+      "excited": "Excited",
+      "sleepy": "Sleepy"
+    }
+  },
+  "mascot": {
+    "showTip": "Show the guide's tip",
+    "hideTip": "Hide the guide's tip",
+    "closeTip": "Close tip",
+    "say": {
+      "home": "Hi! I'm DevTech's little guide. Let's find your path together.",
+      "about": "This is our story. A quick read, then onward.",
+      "paths": "Which direction feels like you? Pick one.",
+      "team": "Meet the people building DevTech.",
+      "mentors": "Don't be shy — that's what mentors are for.",
+      "projects": "Take a look at what gets built here.",
+      "stories": "Events and stories live here — upcoming ones come first.",
+      "partners": "Those who walk the path with us.",
+      "faq": "Got a question? The answer is probably here.",
+      "contact": "Want to reach us? You're in the right place.",
+      "styleguide": "Every piece of our design system, on display.",
+      "notFound": "This page got lost in the dark. Let me light the way home.",
+      "cta": "That way! The paths are over there.",
+      "contactCta": "Writing to us? Great idea!",
+      "star": "You found it! Every little light matters.",
+      "trackOpen": "Good pick! Look at the skills first.",
+      "mentorCta": "Mentors are always welcome here!",
+      "partnerCta": "Partners light the way for many.",
+      "upcoming": "Something's coming up — take a look!",
+      "sent": "Message sent. Talk soon!"
+    }
+  },
+  "about": {
+    "eyebrow": "About DevTech",
+    "title": "Where curiosity turns into <accent>skill</accent>.",
+    "lead": "DevTech brings together students who are curious about technology — to learn in clear tracks, build projects together and grow alongside mentors and speakers.",
+    "doTitle": "What we do",
+    "do": {
+      "learn": {
+        "title": "Learn in clear tracks",
+        "body": "Pick a direction and see the skills it takes and the tools you'll use."
+      },
+      "build": {
+        "title": "Build together",
+        "body": "Turn what you learn into projects with other members."
+      },
+      "grow": {
+        "title": "Grow with mentors",
+        "body": "Meet people from the field who share their time and experience."
+      }
+    },
+    "forTitle": "Who it's for",
+    "for": {
+      "students": "Students who want to start",
+      "mentors": "Professionals who want to share",
+      "partners": "Organisations that want to support"
+    },
+    "teamCta": "Meet the team",
+    "note": "start here"
+  },
+  "paths": {
+    "eyebrow": "Find your path",
+    "title": "Which direction is <accent>yours</accent>?",
+    "intro": "Each track shows its level, the skills it builds and the tools you'll use. Open one to see more.",
+    "levelLabel": "Level",
+    "show": "Show details",
+    "hide": "Hide details",
+    "skillsTitle": "Skills you'll build",
+    "techTitle": "Technologies",
+    "askCta": "Questions about this track?",
+    "askSubject": "Question about the track: {title}",
+    "empty": "Tracks will appear here soon."
+  },
+  "people": {
+    "bio": "About {name}",
+    "linkedin": "{name} on LinkedIn",
+    "github": "{name} on GitHub",
+    "website": "{name}'s website"
+  },
+  "team": {
+    "eyebrow": "The people",
+    "title": "The team behind DevTech",
+    "intro": "The people who organise the community and keep it moving.",
+    "empty": "The team will be introduced here soon."
+  },
+  "mentors": {
+    "eyebrow": "Learn from experience",
+    "title": "Mentors & speakers",
+    "intro": "Professionals who share their time and experience with the community.",
+    "cta": "Want to mentor or speak?",
+    "subject": "Mentoring / speaking",
+    "empty": "Mentors and speakers will be introduced here soon."
+  },
+  "projects": {
+    "eyebrow": "Built by members",
+    "title": "Projects from the <accent>community</accent>",
+    "intro": "What members build together — from first prototypes to working products.",
+    "details": "View details",
+    "detailsFor": "View details: {title}",
+    "techTitle": "Tech stack",
+    "repo": "Source code",
+    "live": "Live version",
+    "more": "+{count}",
+    "empty": "Projects will appear here soon."
+  },
+  "stories": {
+    "eyebrow": "Events & stories",
+    "title": "What happens in the <accent>community</accent>",
+    "intro": "Workshops, hackathons and meetups — and the stories of the members behind them.",
+    "tabsLabel": "Story type",
+    "activities": "Community activities",
+    "members": "Member stories",
+    "filterLabel": "Filter activities by type",
+    "all": "All",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "readMore": "Read more",
+    "readStory": "Read the story",
+    "readMoreFor": "Read more: {title}",
+    "register": "Details / register",
+    "registerNote": "Registration takes place on an external page.",
+    "ask": "Ask about this event",
+    "askSubject": "Question about: {title}",
+    "emptyActivities": "No activities in this category yet.",
+    "emptyMembers": "No member stories yet."
+  },
+  "partners": {
+    "eyebrow": "Together with",
+    "title": "Partners",
+    "intro": "Organisations that support DevTech and its members.",
+    "tiers": {
+      "STRATEGIC": "Strategic partners",
+      "PARTNER": "Partners",
+      "SUPPORTER": "Supporters"
+    },
+    "visit": "{name} website",
+    "cta": "Become a partner",
+    "subject": "Partnership",
+    "empty": "Interested in partnering with DevTech?",
+    "emptyCta": "Contact us"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Frequently asked questions",
+    "cta": "Ask us directly",
+    "ctaNote": "didn't find your answer?",
+    "empty": "Questions and answers will appear here soon."
+  },
+  "contact": {
+    "eyebrow": "Get in touch",
+    "title": "Let's <accent>talk</accent>.",
+    "intro": "A question about a track, an idea for a talk or a partnership — write to us. We reply by email.",
+    "stepsTitle": "What happens next",
+    "steps": {
+      "send": "You send a message with this form.",
+      "team": "It reaches the DevTech team.",
+      "reply": "We reply to your email address."
+    },
+    "formTitle": "Write to us",
+    "requiredNote": "Fields marked * are required.",
+    "honeypot": "Leave this field empty",
+    "submit": "Send message",
+    "sending": "Sending…",
+    "successTitle": "Thank you!",
+    "successBody": "Your message has been received. We'll reply by email.",
+    "sendAnother": "Send another message",
+    "rateLimited": "Too many messages. Please try again later.",
+    "failed": "Something went wrong and your message wasn't sent. Please try again in a little while.",
+    "subjectPrefilled": "We've filled in the subject for you — feel free to change it."
   }
 }

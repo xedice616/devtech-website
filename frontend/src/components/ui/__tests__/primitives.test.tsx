@@ -57,6 +57,7 @@ describe("Avatar", () => {
     expect(initials("əli şəmsi")).toBe("ƏŞ");
     expect(initials("  Çinarə  ")).toBe("Ç");
     expect(initials("")).toBe("");
+    expect(initials("[Placeholder] Mentor 1")).toBe("P1");
   });
 
   it("is decorative (the card announces the name)", () => {

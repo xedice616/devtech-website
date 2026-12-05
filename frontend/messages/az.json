@@ -119,8 +119,18 @@
       "SUPPORTER": "Dəstəkçi"
     }
   },
-  "home": {
-    "sectionPending": "Bu bölmənin məzmunu növbəti mərhələdə əlavə olunacaq."
+  "hero": {
+    "eyebrow": "DevTech · Texnologiya icması",
+    "title": "Texnologiyada öz yolunu <accent>birlikdə</accent> qur.",
+    "lead": "Öyrənmək, layihələr qurmaq və mentorlarla birlikdə inkişaf etmək üçün bir araya gələn icma.",
+    "primaryCta": "Yolunu tap",
+    "secondaryCta": "Bizə yaz",
+    "scrollCue": "Daxil ol",
+    "scrollCueLabel": "Növbəti bölməyə keç: Haqqımızda",
+    "hint": "Kursoru gəzdir · klik et — işıqlar dalğalanır",
+    "hintTouch": "Toxun — işıqlar dalğalanır",
+    "guideNote": "kiçik bələdçin",
+    "lightNote": "işığını tap"
   },
   "notFound": {
     "title": "Səhifə tapılmadı",
@@ -150,7 +160,9 @@
       "disclosure": "Akkordeon və tablar",
       "dialog": "Dialoq",
       "avatars": "Avatarlar",
-      "brand": "Loqo və brend səthləri"
+      "brand": "Loqo və brend səthləri",
+      "mascot": "Maskot — kiçik bələdçi",
+      "stickers": "Stikerlər"
     },
     "surfaceLight": "Açıq səth",
     "surfaceDark": "Tünd brend səthi",
@@ -160,6 +172,177 @@
     "tabTwo": "İkinci tab",
     "successMessage": "Əməliyyat uğurla tamamlandı.",
     "errorMessage": "Xəta baş verdi. Yenidən cəhd edin.",
-    "infoMessage": "Məlumat xarakterli bildiriş."
+    "infoMessage": "Məlumat xarakterli bildiriş.",
+    "expressions": {
+      "happy": "Xoşbəxt",
+      "curious": "Maraqlı",
+      "excited": "Həyəcanlı",
+      "sleepy": "Yuxulu"
+    }
+  },
+  "mascot": {
+    "showTip": "Bələdçinin ipucunu göstər",
+    "hideTip": "Bələdçinin ipucunu gizlət",
+    "closeTip": "İpucunu bağla",
+    "say": {
+      "home": "Salam! Mən DevTech-in kiçik bələdçisiyəm. Gəl, yolunu birlikdə tapaq.",
+      "about": "Bu, bizim hekayəmizdir. Qısa oxu, sonra davam edək.",
+      "paths": "Hansı istiqamət sənə yaxındır? Birini seç.",
+      "team": "DevTech-i quran insanlarla tanış ol.",
+      "mentors": "Sual verməkdən çəkinmə — mentorlar elə bunun üçündür.",
+      "projects": "Burada nələr qurulduğuna bax.",
+      "stories": "Tədbirlər və hekayələr buradadır — qarşıdakılar əvvəldə.",
+      "partners": "Bizimlə yol gedənlər.",
+      "faq": "Sualın var? Cavabı çox güman ki, buradadır.",
+      "contact": "Bizə yazmaq istəyirsən? Doğru yerdəsən.",
+      "styleguide": "Burada dizayn sistemimizin hər parçası sərgilənir.",
+      "notFound": "Bu səhifə qaranlıqda itib. Gəl, evə yolu işıqlandırım.",
+      "cta": "Ora! Yollar o tərəfdədir.",
+      "contactCta": "Yazmaq? Əla fikirdir!",
+      "star": "Tapdın! Hər kiçik işıq vacibdir.",
+      "trackOpen": "Yaxşı seçim! Əvvəlcə bacarıqlara bax.",
+      "mentorCta": "Mentorlara burada həmişə yer var!",
+      "partnerCta": "Tərəfdaşlar çoxlarının yolunu işıqlandırır.",
+      "upcoming": "Qarşıda maraqlı bir şey var — bax!",
+      "sent": "Mesaj getdi. Tezliklə danışarıq!"
+    }
+  },
+  "about": {
+    "eyebrow": "DevTech haqqında",
+    "title": "Marağın <accent>bacarığa</accent> çevrildiyi yer.",
+    "lead": "DevTech texnologiyaya maraq göstərən tələbələri bir araya gətirir: aydın istiqamətlər üzrə öyrənmək, birlikdə layihələr qurmaq, mentorlar və spikerlərlə birgə inkişaf etmək üçün.",
+    "doTitle": "Nə edirik",
+    "do": {
+      "learn": {
+        "title": "Aydın istiqamətlərlə öyrən",
+        "body": "Bir istiqamət seç, onun tələb etdiyi bacarıqları və istifadə edəcəyin alətləri gör."
+      },
+      "build": {
+        "title": "Birlikdə qur",
+        "body": "Öyrəndiklərini digər üzvlərlə birgə layihələrə çevir."
+      },
+      "grow": {
+        "title": "Mentorlarla inkişaf et",
+        "body": "Vaxtını və təcrübəsini bölüşən sahə mütəxəssisləri ilə tanış ol."
+      }
+    },
+    "forTitle": "Kimlər üçündür",
+    "for": {
+      "students": "Başlamaq istəyən tələbələr",
+      "mentors": "Bölüşmək istəyən mütəxəssislər",
+      "partners": "Dəstək olmaq istəyən təşkilatlar"
+    },
+    "teamCta": "Komanda ilə tanış ol",
+    "note": "buradan başla"
+  },
+  "paths": {
+    "eyebrow": "Yolunu tap",
+    "title": "Hansı istiqamət <accent>sənindir</accent>?",
+    "intro": "Hər istiqamət səviyyəsini, qazandırdığı bacarıqları və istifadə edəcəyin alətləri göstərir. Ətraflı görmək üçün birini aç.",
+    "levelLabel": "Səviyyə",
+    "show": "Ətraflı göstər",
+    "hide": "Gizlət",
+    "skillsTitle": "Qazanacağın bacarıqlar",
+    "techTitle": "Texnologiyalar",
+    "askCta": "Bu istiqamətlə bağlı sualın var?",
+    "askSubject": "İstiqamətlə bağlı sual: {title}",
+    "empty": "İstiqamətlər tezliklə burada olacaq."
+  },
+  "people": {
+    "bio": "{name} haqqında",
+    "linkedin": "{name} LinkedIn-də",
+    "github": "{name} GitHub-da",
+    "website": "{name} — veb sayt"
+  },
+  "team": {
+    "eyebrow": "İnsanlar",
+    "title": "DevTech-in arxasındakı komanda",
+    "intro": "İcmanı təşkil edən və onu irəli aparan insanlar.",
+    "empty": "Komanda tezliklə burada təqdim olunacaq."
+  },
+  "mentors": {
+    "eyebrow": "Təcrübədən öyrən",
+    "title": "Mentorlar və spikerlər",
+    "intro": "Vaxtını və təcrübəsini icma ilə bölüşən mütəxəssislər.",
+    "cta": "Mentor və ya spiker olmaq istəyirsən?",
+    "subject": "Mentorluq / çıxış",
+    "empty": "Mentorlar və spikerlər tezliklə burada təqdim olunacaq."
+  },
+  "projects": {
+    "eyebrow": "Üzvlərin qurduqları",
+    "title": "İcmanın <accent>layihələri</accent>",
+    "intro": "Üzvlərin birlikdə qurduqları — ilk prototiplərdən işlək məhsullara qədər.",
+    "details": "Ətraflı bax",
+    "detailsFor": "Ətraflı bax: {title}",
+    "techTitle": "Texnologiyalar",
+    "repo": "Mənbə kodu",
+    "live": "Canlı versiya",
+    "more": "+{count}",
+    "empty": "Layihələr tezliklə burada olacaq."
+  },
+  "stories": {
+    "eyebrow": "Tədbirlər və hekayələr",
+    "title": "İcmada nələr baş verir",
+    "intro": "Seminarlar, hakatonlar, görüşlər — və onların arxasındakı üzvlərin hekayələri.",
+    "tabsLabel": "Hekayə növü",
+    "activities": "İcma fəaliyyətləri",
+    "members": "Üzv hekayələri",
+    "filterLabel": "Fəaliyyətləri növə görə süz",
+    "all": "Hamısı",
+    "upcoming": "Qarşıdakı",
+    "past": "Keçmiş",
+    "readMore": "Ətraflı oxu",
+    "readStory": "Hekayəni oxu",
+    "readMoreFor": "Ətraflı oxu: {title}",
+    "register": "Ətraflı / qeydiyyat",
+    "registerNote": "Qeydiyyat xarici səhifədə aparılır.",
+    "ask": "Bu tədbir haqqında soruş",
+    "askSubject": "Sual: {title}",
+    "emptyActivities": "Bu kateqoriyada hələ fəaliyyət yoxdur.",
+    "emptyMembers": "Hələ üzv hekayəsi yoxdur."
+  },
+  "partners": {
+    "eyebrow": "Birlikdə",
+    "title": "Tərəfdaşlar",
+    "intro": "DevTech-ə və onun üzvlərinə dəstək olan təşkilatlar.",
+    "tiers": {
+      "STRATEGIC": "Strateji tərəfdaşlar",
+      "PARTNER": "Tərəfdaşlar",
+      "SUPPORTER": "Dəstəkçilər"
+    },
+    "visit": "{name} — veb sayt",
+    "cta": "Tərəfdaş ol",
+    "subject": "Tərəfdaşlıq",
+    "empty": "DevTech ilə tərəfdaşlıq maraqlıdır?",
+    "emptyCta": "Bizə yaz"
+  },
+  "faq": {
+    "eyebrow": "Suallar",
+    "title": "Tez-tez verilən suallar",
+    "cta": "Birbaşa bizdən soruş",
+    "ctaNote": "cavabını tapmadın?",
+    "empty": "Suallar və cavablar tezliklə burada olacaq."
+  },
+  "contact": {
+    "eyebrow": "Əlaqə",
+    "title": "Gəl <accent>danışaq</accent>.",
+    "intro": "İstiqamətlə bağlı sual, çıxış ideyası və ya tərəfdaşlıq təklifi — bizə yaz. Cavabı e-poçtla göndəririk.",
+    "stepsTitle": "Sonra nə olur",
+    "steps": {
+      "send": "Bu forma ilə mesaj göndərirsən.",
+      "team": "Mesaj DevTech komandasına çatır.",
+      "reply": "Sənin e-poçt ünvanına cavab yazırıq."
+    },
+    "formTitle": "Bizə yaz",
+    "requiredNote": "* ilə işarələnmiş xanalar mütləqdir.",
+    "honeypot": "Bu xananı boş saxla",
+    "submit": "Mesajı göndər",
+    "sending": "Göndərilir…",
+    "successTitle": "Təşəkkür edirik!",
+    "successBody": "Mesajın qəbul olundu. Cavabı e-poçtla göndərəcəyik.",
+    "sendAnother": "Yeni mesaj göndər",
+    "rateLimited": "Çox sayda mesaj göndərildi. Bir az sonra yenidən cəhd et.",
+    "failed": "Xəta baş verdi və mesajın göndərilmədi. Bir az sonra yenidən cəhd et.",
+    "subjectPrefilled": "Mövzunu sənin üçün doldurduq — istəsən dəyişə bilərsən."
   }
 }

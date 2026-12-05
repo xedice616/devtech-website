@@ -4,3 +4,10 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# Notifications off unless a test enables them explicitly; a fixed salt so IP hashing is exercised.
+devtech:
+  contact:
+    recipient-email: ""
+    from-email: ""
+    ip-hash-salt: test-only-salt

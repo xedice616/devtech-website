@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/motion.css";
+@import "../styles/mascot.css";
+@import "../styles/stickers.css";
+@import "../styles/sections.css";
 
 @layer base {
   html {

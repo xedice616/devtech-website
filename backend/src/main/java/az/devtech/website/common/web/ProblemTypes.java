@@ -10,6 +10,8 @@ public final class ProblemTypes {
 
     public static final URI VALIDATION = URI.create("urn:devtech:problem:validation");
     public static final URI INTERNAL_ERROR = URI.create("urn:devtech:problem:internal-error");
+    public static final URI RATE_LIMITED = URI.create("urn:devtech:problem:rate-limited");
+    public static final URI PAYLOAD_TOO_LARGE = URI.create("urn:devtech:problem:payload-too-large");
 
     private ProblemTypes() {
     }

@@ -1,0 +1,91 @@
+/* DevTech sticker language (components/stickers/Sticker.tsx). */
+
+.sticker {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+}
+
+.sticker[data-tone="lime"] {
+  color: #c8ff6b;
+}
+
+.sticker[data-tone="mint"] {
+  color: var(--color-mint-400);
+}
+
+.sticker[data-tone="ink"] {
+  color: var(--color-forest-700);
+}
+
+.sticker[data-tone="cream"] {
+  color: var(--color-cream-100);
+}
+
+/* Handwritten-style annotation: Fraunces italic, slightly tilted, like a note pencilled onto the page. */
+.sticker-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  font-variation-settings: "SOFT" 100;
+  line-height: 1.1;
+  color: #d4ff6e;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+
+.surface-light .sticker-note {
+  color: var(--color-forest-700);
+}
+
+/* Section marker: a sticker beside the section heading that nudges when the section is hovered. */
+.section-sticker {
+  position: absolute;
+  top: -0.9rem;
+  left: -2.4rem;
+  width: 1.9rem;
+  transition: transform var(--duration-base) var(--ease-out-soft);
+}
+
+@media (max-width: 47.99rem) {
+  .section-sticker {
+    position: static;
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+}
+
+section:hover .section-sticker {
+  transform: rotate(-12deg) scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-sticker {
+    transition: none;
+  }
+}
+
+.footer-star {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.25rem;
+  opacity: 0.35;
+  cursor: default;
+  transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out-soft);
+}
+
+.footer-star:hover {
+  opacity: 1;
+  transform: rotate(45deg) scale(1.4);
+}
+
+/* Where the firefly guide lands at the end of the page (Footer.tsx). An empty, decorative slot. */
+.footer-rest {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+}

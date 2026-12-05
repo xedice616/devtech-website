@@ -2,9 +2,9 @@
 
 Java 25 · Spring Boot 4.2 · Spring Data JPA / Hibernate 7 · Flyway · PostgreSQL 18 · Maven (wrapper)
 
-> **Status:** Phase 2B complete — foundation, schema, error handling, OpenAPI, health, and the six bilingual
-> content endpoints (`/api/v1/tracks|people|projects|stories|partners|faqs`) serving **placeholder** content.
-> The contact endpoint arrives in Phase 3.
+> **Status:** Phase 6 — foundation, schema, error handling, OpenAPI, health, the six bilingual content endpoints
+> (`/api/v1/tracks|people|projects|stories|partners|faqs`, **placeholder** content) and the contact endpoint
+> (`POST /api/v1/contact`: stored in PostgreSQL, team notified by email with retries).
 
 ## Requirements
 
@@ -83,7 +83,35 @@ src/main/resources/
     └── R__content_<area>.sql      content per area (repeatable; placeholder data for now — see docs/CONTENT-GUIDE.md)
 ```
 
-The `contact` feature package is added in Phase 3.
+`contact/` — `ContactRequest` (DTO: normalisation + Bean Validation), `ContactMessage` (entity on the V1
+`contact_message` table) + repository, `ContactService` (honeypot → validation → store → event),
+`ContactController`, `ContactRateLimiter` (in-memory, 3/10 min + 10/day per IP), `IpHasher` (salted SHA-256),
+`ContactNotifier` (async send after commit + retry job every 10 min) → `ContactDelivery` → `ContactMailer`
+(plain text, `Reply-To` = visitor), `ContactProperties`, `ContactConfig`.
+`common/web/` also has `RequestBodyLimitFilter` (16 KB → 413), `RequestValidationException`,
+`RateLimitExceededException` (→ 429 + `Retry-After`).
+
+## Contact notifications (email)
+
+| Variable | Purpose | Local default |
+|---|---|---|
+| `DEVTECH_MAIL_HOST` / `DEVTECH_MAIL_PORT` | SMTP server | `localhost` / `1025` (Mailpit from `docker compose`) |
+| `DEVTECH_MAIL_USERNAME` / `DEVTECH_MAIL_PASSWORD` | SMTP credentials | empty (Mailpit needs none) |
+| `DEVTECH_CONTACT_RECIPIENT_EMAIL` | Team address that receives notifications | empty → notifications **off** |
+| `DEVTECH_CONTACT_FROM_EMAIL` | Sender address | empty → notifications **off** |
+| `DEVTECH_IP_HASH_SALT` | Salt for the stored IP hash | empty → no IP hash stored |
+
+With notifications off the endpoint still works: messages are stored as `PENDING` and a warning is logged at
+startup; they are delivered by the retry job once email is configured. Locally, Mailpit shows every notification at
+<http://localhost:8025> and nothing leaves the machine. SMTP timeouts are 10 s; a failed send is recorded
+(`FAILED`, `email_attempts`, `last_error`) and retried every 10 minutes, at most 5 attempts in total.
+The mail health indicator is disabled, so an SMTP outage does not turn `/actuator/health` DOWN.
+
+**Deployment requirement (Phase 7):** the rate limiter keys on the client IP from `X-Forwarded-For`
+(`server.forward-headers-strategy=native`, trusted from internal addresses only). Next.js rewrites forward a
+client-supplied `X-Forwarded-For` unchanged and add none of their own (verified in Phase 6), so production needs a
+reverse proxy in front of Next.js that appends the real client address (e.g. nginx
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). Without it, every visitor shares one limit.
 
 ## Database schema (V1)
 
@@ -107,6 +135,14 @@ See [`../docs/API.md`](../docs/API.md).
 | `ContentApiTest` | All six endpoints: fields, `az` default, per-item fallback, exclusion, unpublished hidden, ordering, category filters, partner without translation, `Cache-Control`, `lang`/`category` 400s |
 | `ContentTranslationCompletenessTest` | CI gate on shipped content: every published item has `az` + `en` (partners: none or both); every endpoint serves all items in both languages without fallback |
 | `GlobalExceptionHandlerTest` | `?lang=` default/accept/reject, validation codes, malformed JSON, 404, 405, generic 500 without leaks |
+| `ContactRequestTest` | Normalisation (trim, subject CR/LF), every Bean Validation rule and limit, honeypot detection (unit) |
+| `ContactRateLimiterTest` | 3/10 min with exact `Retry-After`, sliding window, per-client isolation, 10/day, eviction (unit, controlled clock) |
+| `IpHasherTest` | Salted SHA-256, salt sensitivity, nothing stored without salt (unit) |
+| `ContactServiceTest` | Stores `PENDING` + publishes event; honeypot discarded before validation; invalid → nothing stored (unit, mocks) |
+| `ContactDeliveryTest` | Mail content (to/from/Reply-To/subject/body), SENT/FAILED bookkeeping, error truncation, skips, enablement (unit, mocked SMTP) |
+| `ContactControllerTest` | HTTP contract (WebMvc slice): 202, codes per field (one each), 413, 415, 429 + `Retry-After`, malformed JSON, honeypot |
+| `ContactApiIntegrationTest` | Real PostgreSQL: normalised `PENDING` row with IP hash, invalid/honeypot not stored, 4th request → 429 |
+| `ContactNotificationIntegrationTest` | Real PostgreSQL + mocked SMTP: sent after commit (`SENT`), failure recorded (`FAILED`), retry query, retry job |
 | `OperationalEndpointsTest` | Health UP, only health exposed, OpenAPI + Swagger UI served |
 | `ProdProfileTest` | Prod profile starts; API docs/Swagger disabled; health details hidden |
 | `DevtechWebsiteBackendApplicationTests` | Context loads |

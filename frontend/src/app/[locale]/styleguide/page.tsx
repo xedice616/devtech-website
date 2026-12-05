@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Logo } from "@/components/layout/Logo";
 import { PageShell } from "@/components/layout/PageShell";
+import { Firefly } from "@/components/mascot/Firefly";
+import { Sticker, StickerNote } from "@/components/stickers/Sticker";
 import { DialogDemo, DisclosureDemo, FormDemo } from "@/components/styleguide/Demos";
 import {
   Alert, Avatar, Badge, Button, buttonClasses, Card, CardBody, CardFooter, CardMedia, CardTitle,
@@ -19,7 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-const GROUPS = ["brand", "colors", "typography", "spacing", "buttons", "badges", "cards", "forms", "feedback", "disclosure", "dialog", "avatars"] as const;
+const STICKERS = ["sparkle", "arrow", "loop", "code", "cursor", "rays", "question", "underline"] as const;
+
+const GROUPS = ["brand", "colors", "typography", "spacing", "buttons", "badges", "cards", "forms", "feedback", "disclosure", "dialog", "avatars", "mascot", "stickers"] as const;
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -55,7 +59,7 @@ export default async function StyleGuidePage({ params }: { params: Promise<{ loc
     });
 
   return (
-    <PageShell homeHref={`/${locale}`}>
+    <PageShell homeHref={`/${locale}`} mascot="styleguide">
       <div className="surface-dark">
         <Container className="py-16 md:py-24">
           <Eyebrow>DevTech UI</Eyebrow>
@@ -328,6 +332,32 @@ export default async function StyleGuidePage({ params }: { params: Promise<{ loc
               <Avatar name={t("styleguide.sampleName")} size="sm" />
               <Avatar name={t("styleguide.sampleName")} size="md" />
               <Avatar name={t("styleguide.sampleName")} size="lg" />
+            </div>
+          </Block>
+
+          {/* ------------------------------------------------------------ mascot */}
+          <Block id="mascot" title={t("styleguide.sections.mascot")}>
+            <div className="surface-dark grid grid-cols-2 gap-6 rounded-xl p-6 md:grid-cols-4">
+              {(["happy", "curious", "excited", "sleepy"] as const).map((expression) => (
+                <figure key={expression} className="text-center">
+                  <Firefly expression={expression} className="mx-auto size-32" />
+                  <figcaption className="mt-2 text-sm text-fg-muted">{t(`styleguide.expressions.${expression}`)}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </Block>
+
+          {/* ------------------------------------------------------------ stickers */}
+          <Block id="stickers" title={t("styleguide.sections.stickers")}>
+            <div className="grid gap-6 md:grid-cols-2">
+              {(["dark", "light"] as const).map((surface) => (
+                <div key={surface} className={`${surface === "dark" ? "surface-dark" : "surface-light"} flex flex-wrap items-center gap-5 rounded-xl border border-line p-6`}>
+                  {STICKERS.map((name) => (
+                    <Sticker key={name} name={name} tone={surface === "dark" ? "lime" : "ink"} className="size-8" />
+                  ))}
+                  <StickerNote>{t("hero.lightNote")}</StickerNote>
+                </div>
+              ))}
             </div>
           </Block>
         </div>

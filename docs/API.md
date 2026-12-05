@@ -1,7 +1,7 @@
 # DevTech Website — REST API
 
-> Status: Phase 2B — error format, `?lang=` handling, health, OpenAPI and the six content endpoints implemented
-> (served content is clearly marked placeholder data). Contact: Phase 3.
+> Status: Phase 6 — error format, `?lang=` handling, health, OpenAPI, the six content endpoints (served content is
+> clearly marked placeholder data) and the contact endpoint are implemented.
 > The live contract is the generated OpenAPI spec (`/v3/api-docs`, Swagger UI at
 > `/swagger-ui.html` — enabled locally and in CI, disabled in production by default).
 
@@ -83,9 +83,24 @@ Request:
 
 | Status | Meaning |
 |---|---|
-| `202 Accepted` | Message stored; notification email will be sent (or retried). Also returned when the honeypot is filled (silently discarded). |
-| `400 Bad Request` | Validation failed — see error format. |
-| `429 Too Many Requests` | Rate limit exceeded (3 per 10 minutes, 10 per day, per IP). `Retry-After` header included. |
+| `202 Accepted` | Message stored as `PENDING`; the team notification is sent (or retried) in the background. Empty body. Also returned when the honeypot is filled (silently discarded, nothing stored). |
+| `400 Bad Request` | Validation failed — see error format. Also malformed JSON (problem without `errors`). |
+| `413 Content Too Large` | Body over 16 KB (`urn:devtech:problem:payload-too-large`). |
+| `415 Unsupported Media Type` | Body is not `application/json`. |
+| `429 Too Many Requests` | Rate limit exceeded (3 per 10 minutes, 10 per day, per client IP; `urn:devtech:problem:rate-limited`). `Retry-After` header in seconds. Counted before validation. |
+
+Processing order: rate limit → honeypot → validation → store → `202` → notification after commit.
+Values are trimmed before validation; line breaks in `subject` become spaces.
+
+Contact validation codes (exactly **one per field**, by priority `required` → `tooShort` → `tooLong` → `invalid`):
+
+| Field | Codes |
+|---|---|
+| `fullName` | `required`, `tooShort` (< 2), `tooLong` (> 100) |
+| `email` | `required`, `invalid` (needs `@` and a dot in the domain), `tooLong` (> 254) |
+| `subject` | `required`, `tooShort` (< 3), `tooLong` (> 150) |
+| `message` | `required`, `tooShort` (< 10), `tooLong` (> 5000) |
+| `locale` | `required`, `invalid` (not `az`/`en`) |
 
 ### Validation error format
 
@@ -104,7 +119,7 @@ Request:
 
 Error **codes** (not human text) are returned; the frontend translates them into AZ/EN.
 Codes follow `<field>.<reason>`; reasons implemented in Phase 1: `required`, `invalid`, `tooShort`, `tooLong`
-(other constraints: the constraint name, e.g. `min`). The contact-specific list is finalized in Phase 3.
+(other constraints: the constraint name, e.g. `min`). A field gets at most one code (see the contact table above).
 Problem types are URNs (`urn:devtech:problem:validation`, `urn:devtech:problem:internal-error`) until a domain is confirmed.
 Other errors (404, 405, malformed JSON) are also returned as `application/problem+json`; `500` responses never include internal details.
 

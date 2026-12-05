@@ -1,0 +1,533 @@
+/*
+ * Hero "Assembly" and page motion (Phase 4).
+ * - Only transform / opacity animate. Resting styles are the final visible state; hidden states live only in
+ *   keyframes, so with animations removed (reduced motion, old browsers) everything is simply shown.
+ * - `--p` (0..1) is the hero's scroll-dive progress, written by HeroStage.tsx; without JS it stays 0.
+ * - Hero state hooks: [data-scene="static|loading|ready|fallback"], [data-motion="on|off"] on section.hero.
+ * - prefers-reduced-motion: no pinning, no dive, no entrance, no scroll effects (bottom of file).
+ */
+
+/* ======================================================================== Hero frame */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The stage is pinned while the camera dives through the structure (one extra screen of scroll). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero {
+    height: calc(200svh - var(--header-h));
+  }
+}
+
+.hero__stage {
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100svh - var(--header-h));
+  min-height: 34rem;
+  overflow: hidden;
+}
+
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-scene__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.hero[data-scene="ready"] .hero-scene__canvas {
+  opacity: 1;
+}
+
+/* Static fallback (no WebGL / Save-Data / no JS): a still night sky of a few soft lights. */
+.hero-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 74% 46%, rgb(200 255 107 / 0.14), transparent 28%),
+    radial-gradient(circle at 12% 22%, rgb(212 255 110 / 0.7) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 34% 12%, rgb(138 212 169 / 0.6) 0 1px, transparent 2.5px),
+    radial-gradient(circle at 58% 28%, rgb(212 255 110 / 0.6) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 88% 18%, rgb(251 250 245 / 0.5) 0 1px, transparent 2.5px),
+    radial-gradient(circle at 66% 70%, rgb(212 255 110 / 0.55) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 92% 82%, rgb(138 212 169 / 0.6) 0 1px, transparent 2.5px),
+    radial-gradient(circle at 46% 58%, rgb(251 250 245 / 0.35) 0 1px, transparent 2.5px);
+}
+
+.hero[data-scene="ready"] .hero-fallback {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+/* ======================================================================== The guide's stage */
+
+/* Where the global firefly settles in the hero (MascotGuide reads this element's box). On scroll it drifts towards
+   the centre and grows: the guide flies forward with the camera. */
+.hero__guide {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 7vw;
+  width: var(--guide-size);
+  height: var(--guide-size);
+  --guide-size: min(30vw, 50vh, 27rem);
+  transform: translate3d(calc(var(--p, 0) * -18vw), calc(-50% + var(--p, 0) * 6vh), 0) scale(calc(1 + var(--p, 0) * 1.3));
+}
+
+@media (max-aspect-ratio: 23/20) {
+  .hero__guide {
+    --guide-size: min(54vw, 36vh, 22rem);
+    top: 6%;
+    right: 50%;
+    transform: translate3d(50%, calc(var(--p, 0) * 10vh), 0) scale(calc(1 + var(--p, 0) * 1.2));
+  }
+}
+
+.hero__anchor {
+  position: absolute;
+  inset: 0;
+}
+
+/* Visible only if the global guide has not taken over (no JS, or very slow hydration). */
+.hero__guide-placeholder {
+  animation: fade-in 700ms ease 1.8s both;
+}
+
+html[data-guide] .hero__guide-placeholder {
+  visibility: hidden;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hero__stickers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(1 - var(--p, 0) * 3);
+}
+
+.hero__stickers > * {
+  position: absolute;
+  animation: sticker-pop 700ms var(--ease-out-soft) both;
+}
+
+.hero__note {
+  top: -6%;
+  left: -34%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  animation-delay: 2.6s;
+}
+
+.hero__note-arrow {
+  width: 3.25rem;
+  margin-left: 50%;
+  transform: rotate(95deg);
+}
+
+.hero__spark--a {
+  top: 8%;
+  right: -4%;
+  width: 1.9rem;
+  animation-delay: 2.2s;
+}
+
+.hero__spark--b {
+  top: 30%;
+  right: -14%;
+  width: 0.95rem;
+  animation-delay: 2.4s;
+}
+
+.hero__code {
+  bottom: 6%;
+  right: -10%;
+  width: 2.4rem;
+  transform: rotate(-10deg);
+  animation-delay: 2.8s;
+}
+
+.hero__rays {
+  top: -14%;
+  left: 38%;
+  width: 2.4rem;
+  animation-delay: 3s;
+}
+
+@media (max-aspect-ratio: 23/20) {
+  .hero__note {
+    top: auto;
+    bottom: -2%;
+    left: -40%;
+  }
+
+  .hero__note-arrow {
+    margin-left: 70%;
+    transform: rotate(10deg);
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero__note {
+    display: none;
+  }
+}
+
+@keyframes sticker-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Legibility: the copy always sits on a calm field, whatever the voxels do behind it. */
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--canvas) 0%, rgb(5 18 12 / 0.82) 34%, rgb(5 18 12 / 0) 64%);
+}
+
+@media (min-aspect-ratio: 23/20) {
+  .hero__scrim {
+    background:
+      linear-gradient(to right, rgb(5 18 12 / 0.78) 0%, rgb(5 18 12 / 0.35) 38%, rgb(5 18 12 / 0) 58%),
+      linear-gradient(to top, rgb(5 18 12 / 0.7) 0%, rgb(5 18 12 / 0) 40%);
+  }
+}
+
+/* End of the dive: the frame closes to the canvas colour, so the hero hands over to #about without a seam. */
+.hero__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--canvas);
+  opacity: clamp(0, calc((var(--p, 0) - 0.7) * 3.4), 1);
+}
+
+/* ======================================================================== Hero layout (poster) */
+
+.hero__layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  padding-block: clamp(1.25rem, 4vh, 2.75rem) clamp(1.75rem, 6vh, 4rem);
+}
+
+.hero__top,
+.hero__content {
+  opacity: calc(1 - var(--p, 0) * 2.6);
+  transform: translate3d(0, calc(var(--p, 0) * -16vh), 0);
+}
+
+.hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.hero__hint {
+  display: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  opacity: 0;
+  transition: opacity 800ms ease 1.6s;
+}
+
+@media (min-width: 64rem) {
+  .hero__hint {
+    display: block;
+  }
+}
+
+.hero[data-scene="ready"][data-motion="on"] .hero__hint {
+  opacity: 1;
+}
+
+.hero__hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hero__hint-fine {
+    display: none;
+  }
+
+  .hero__hint-touch {
+    display: inline;
+  }
+}
+
+.hero__content {
+  align-self: end;
+}
+
+.hero__title {
+  max-width: 12ch;
+  font-size: clamp(2.6rem, 1.15rem + 5.6vw, 7.25rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  font-variation-settings: "opsz" 144;
+}
+
+.hero__footer {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: clamp(1.25rem, 3.5vh, 2.5rem);
+}
+
+@media (min-width: 64rem) {
+  .hero__footer {
+    grid-template-columns: minmax(0, 28rem) auto;
+    align-items: end;
+    justify-content: start;
+    gap: 3rem;
+  }
+}
+
+/* Headline: each word rises out of its own mask while the voxels converge. */
+.hero-title__word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-block-end: 0.12em;
+  margin-block-end: -0.12em;
+  padding-inline-end: 0.06em;
+  margin-inline-end: -0.06em;
+}
+
+.hero-title__inner {
+  display: inline-block;
+  animation: hero-word 1100ms var(--ease-out-soft) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 450ms);
+}
+
+@keyframes hero-word {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+.hero-title__word--accent {
+  position: relative;
+}
+
+/* Hand-drawn underline under the accented word, drawn after the headline lands. */
+.hero-title__underline {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  vertical-align: baseline;
+}
+
+.hero-title__underline {
+  width: 2.2em;
+  height: 0.6em;
+  margin-left: -2.35em;
+  margin-right: 0.15em;
+  translate: 0 0.42em;
+  stroke-width: 1.6;
+  animation: sticker-pop 600ms var(--ease-out-soft) 1.9s both;
+}
+
+.hero__light-note {
+  margin-left: 0.6rem;
+  vertical-align: 0.1em;
+}
+
+.hero-title__accent {
+  font-style: italic;
+  font-variation-settings: "SOFT" 100;
+  color: var(--accent);
+}
+
+.hero-enter {
+  animation: hero-rise 900ms var(--ease-out-soft) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 350ms);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/* Primary CTA: the arrow sits in its own disc and turns towards "in" on hover/focus. Hovering either CTA also
+   energises the 3D structure (HeroStage → setEnergy). */
+.hero-cta {
+  gap: 0.875rem;
+  padding-inline-end: 0.5rem;
+}
+
+.hero-cta__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: rgb(5 18 12 / 0.12);
+  transition:
+    transform var(--duration-base) var(--ease-out-soft),
+    background-color var(--duration-base) ease;
+}
+
+.hero-cta:hover .hero-cta__icon,
+.hero-cta:focus-visible .hero-cta__icon {
+  background: rgb(5 18 12 / 0.22);
+  transform: translateX(3px) rotate(-45deg);
+}
+
+/* Scroll cue: the track fills with the dive progress. */
+.hero-scroll-cue {
+  position: absolute;
+  right: 1.5rem;
+  bottom: clamp(1.75rem, 6vh, 4rem);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  writing-mode: vertical-rl;
+  transition: color var(--duration-fast) ease;
+}
+
+.hero-scroll-cue:hover {
+  color: var(--fg);
+}
+
+@media (min-width: 48rem) {
+  .hero-scroll-cue {
+    display: flex;
+  }
+}
+
+.hero-scroll-cue__track {
+  position: relative;
+  width: 1px;
+  height: 4.5rem;
+  overflow: hidden;
+  background: rgb(241 239 226 / 0.18);
+}
+
+.hero-scroll-cue__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: top;
+  transform: scaleY(max(0.12, var(--p, 0)));
+}
+
+/* ======================================================================== Sections */
+
+/* Large outlined index numeral — the page reads as a sequence of layers. */
+.section-index {
+  position: absolute;
+  top: -0.12em;
+  right: var(--spacing-gutter, 1.5rem);
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 3rem + 7vw, 10rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--line-strong);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ======================================================================== Scroll-linked (progressive) */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal-on-scroll {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 70%;
+    }
+
+    .section-index {
+      animation: index-drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes index-drift {
+  from {
+    transform: translateY(2.5rem);
+  }
+  to {
+    transform: translateY(-2.5rem);
+  }
+}
+
+/* ======================================================================== Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__stage {
+    position: relative;
+    top: auto;
+  }
+
+  .hero-enter,
+  .hero-title__inner,
+  .hero__guide-placeholder,
+  .hero__stickers > *,
+  .hero-title__underline,
+  .reveal-on-scroll,
+  .section-index {
+    animation: none !important;
+  }
+
+  .hero__top,
+  .hero__content,
+  .hero__stickers {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero__veil {
+    display: none;
+  }
+}

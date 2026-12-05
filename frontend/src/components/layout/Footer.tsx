@@ -1,3 +1,4 @@
+import { Sticker } from "@/components/stickers/Sticker";
 import { useTranslations } from "next-intl";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { Container } from "@/components/ui/Container";
@@ -18,10 +19,12 @@ export function Footer({ homeHref, sectionLinks = true }: { homeHref: string; se
   return (
     <footer className="surface-dark border-t border-line">
       <Container className="grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.2fr_1.5fr_1fr]">
-        <div>
+        <div className="flex items-center gap-4">
           <a href={sectionLinks ? "#home" : homeHref} className="inline-block rounded-full">
             <Logo size={80} alt={t("a11y.homeLink")} />
           </a>
+          {/* Resting spot for the global firefly guide at the end of the page, so it never floats over the links. */}
+          <span className="footer-rest" data-mascot-anchor="footer" aria-hidden="true" />
         </div>
 
         <nav aria-label={t("a11y.footerNavigation")}>
@@ -47,7 +50,13 @@ export function Footer({ homeHref, sectionLinks = true }: { homeHref: string; se
 
       <div className="border-t border-line">
         <Container className="flex flex-wrap items-center justify-between gap-4 py-5">
-          <p className="text-sm text-fg-subtle">{t("footer.copyright", { year })}</p>
+          <p className="flex items-center gap-2 text-sm text-fg-subtle">
+            {t("footer.copyright", { year })}
+            {/* A tiny hidden discovery: hovering this star makes the firefly guide celebrate. */}
+            <span data-mascot-react="excited" data-mascot-say="star" className="footer-star" aria-hidden="true">
+              <Sticker name="sparkle" tone="lime" className="size-3.5" />
+            </span>
+          </p>
           <LanguageSwitcher />
         </Container>
       </div>
