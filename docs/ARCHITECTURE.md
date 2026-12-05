@@ -367,7 +367,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | 4 · Animated hero (part of roadmap phase 5) | ✅ Implemented (2026-12-05) — see `docs/DESIGN-SYSTEM.md` §8 |
 | 5 · Complete frontend: all sections, API client, contact form UI | ✅ Complete (2026-12-05) — see notes below, `docs/DESIGN-SYSTEM.md` §8.3 |
 | 6 · Backend & database integration: Contact API (roadmap phase 3) | ✅ Complete (2026-12-05) — see notes below |
-| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05), Stage 2 (CI/CD), Stage 3 (security & infrastructure) and Stage 4 (SEO, accessibility & performance) done; Stage 5 (deployment) pending; see `docs/DEPLOYMENT.md` and `frontend/README.md` |
+| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05), Stage 2 (CI/CD), Stage 3 (security & infrastructure), Stage 4 (SEO, accessibility & performance) and Stage 5 (deployment **preparation**) done; Stage 6 (actual production deploy) needs separate approval; see `docs/DEPLOYMENT.md` and `frontend/README.md` |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
@@ -454,3 +454,11 @@ Production readiness notes (requested as "Phase 7" on 2026-12-05):
     `getBoundingClientRect`, invalidated on resize/scroll), and stopped idle style writes. Animations preserved.
     Lighthouse: desktop Performance 98 (AZ) / 100 (EN), mobile 77–80; A11y/Best-Practices/SEO 100 across the board.
     Mobile TBT is dominated by the framework bootstrap long task and is effectively unchanged from baseline.
+- Stage 5 (deployment **preparation**), 2026-12-06: no code behaviour change, no new dependencies. Audited the whole
+  deploy path (compose, Caddy, Dockerfiles, prod Spring config, DB roles/migrations, CI/CD, headers/CORS, SEO,
+  `.gitignore`) — already production-grade from Stages 2–3. Fixed three verified issues: added `stop_grace_period: 30s`
+  to the backend and PostgreSQL so Spring's graceful shutdown completes before SIGKILL; added env-overridable
+  per-container memory limits (`DEVTECH_*_MEM_LIMIT`) so the JVM's `MaxRAMPercentage=75` is bounded by the container,
+  not the host; documented `SITE_URL` in `frontend/.env.example`. Expanded `docs/DEPLOYMENT.md` (full env reference,
+  server bootstrap, post-deploy verification, backup/recovery, troubleshooting §11, §14–§17). No CORS exists by design
+  (single origin via the Next.js `/api/*` rewrite); no secrets or localhost URLs in the repo. **Nothing deployed.**

@@ -38,6 +38,10 @@ services:
       - caddy-config:/config
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
+    deploy:
+      resources:
+        limits:
+          memory: ${DEVTECH_CADDY_MEM_LIMIT:-128m}
     networks: [edge]
     depends_on:
       frontend:
@@ -57,6 +61,11 @@ services:
       - /tmp
       - /app/.next/cache       # Next.js data/image cache; rebuilt after a restart
     cap_drop: [ALL]
+    # Memory ceiling (overridable per server in .env). Defaults assume a VPS with ~3 GB RAM; see docs/DEPLOYMENT.md §11.
+    deploy:
+      resources:
+        limits:
+          memory: ${DEVTECH_FRONTEND_MEM_LIMIT:-512m}
     environment:
       # Canonical URLs, hreflang, Open Graph, sitemap.xml, robots.txt and structured data (read at request time).
       SITE_URL: ${DEVTECH_SITE_URL:?Set DEVTECH_SITE_URL in .env}
@@ -79,6 +88,15 @@ services:
     tmpfs:
       - /tmp
     cap_drop: [ALL]
+    # Match Spring Boot's graceful-shutdown phase (30s): Docker's 10s default would SIGKILL before in-flight
+    # requests and the async contact-email retry finish. See application.yml `server.shutdown: graceful`.
+    stop_grace_period: 30s
+    # Memory ceiling (overridable in .env). The JVM reads this limit for -XX:MaxRAMPercentage=75 (Dockerfile):
+    # without a limit it would size the heap to 75% of the whole host. See docs/DEPLOYMENT.md §11.
+    deploy:
+      resources:
+        limits:
+          memory: ${DEVTECH_BACKEND_MEM_LIMIT:-1g}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DEVTECH_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-devtech}
@@ -132,6 +150,12 @@ services:
       # PostgreSQL 18+ images keep data in a version-specific subdirectory of /var/lib/postgresql.
       - postgres-data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    # Allow a checkpoint/flush to finish on stop before SIGKILL (Docker's 10s default can truncate a shutdown).
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: ${DEVTECH_POSTGRES_MEM_LIMIT:-512m}
     networks: [db]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
