@@ -97,7 +97,23 @@ jobs:
 
       # Build only (nothing is pushed): proves both Dockerfiles still produce an image.
       - name: Backend image
-        run: docker build --tag devtech-backend:ci backend
+        run: |
+          set -o pipefail
+          docker build --progress=plain --tag devtech-backend:ci backend 2>&1 | tee "$RUNNER_TEMP/backend-build.log"
 
       - name: Frontend image
-        run: docker build --tag devtech-frontend:ci frontend
+        run: |
+          set -o pipefail
+          docker build --progress=plain --tag devtech-frontend:ci frontend 2>&1 | tee "$RUNNER_TEMP/frontend-build.log"
+
+      # The end of a failed build log as an annotation and in the job summary, so the cause is visible at a glance.
+      - name: Report build failure
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP"/*-build.log; do
+            [ -f "$log" ] || continue
+            name=$(basename "$log" .log)
+            { echo "### $name (last 80 lines)"; echo '```'; tail -n 80 "$log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            message=$(tail -n 25 "$log" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=$name::$message"
+          done
