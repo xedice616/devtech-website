@@ -3,8 +3,8 @@
 Official website of the **DevTech** technology community — a bilingual (Azerbaijani / English) single-page site
 presenting the community, its team, mentors, projects, activities, partners, and opportunities.
 
-> **Project status:** backend foundation, bilingual content API (placeholder content) and the frontend design
-> system are complete. Next: contact API and the landing-page sections.
+> **Project status:** the bilingual site (10 sections, placeholder content) and the contact API are complete.
+> Phase 7 (production readiness) is in progress: CI/CD is in place, deployment is not done yet.
 > See the [roadmap](docs/ARCHITECTURE.md#14-roadmap) and [implementation status](docs/ARCHITECTURE.md#18-implementation-status).
 
 ## Tech stack
@@ -30,9 +30,11 @@ devtech-website/
 │   ├── ARCHITECTURE.md  Approved architecture, pinned versions, roadmap
 │   ├── API.md           REST API design
 │   ├── CONTENT-GUIDE.md How to update website content
+│   ├── DEPLOYMENT.md    CI/CD, images, production deployment
 │   ├── DESIGN-SYSTEM.md Design tokens, components, accessibility rules
 │   ├── PRODUCT-STRATEGY.md, USER-PERSONAS.md, INFORMATION-ARCHITECTURE.md,
 │   └── USER-JOURNEYS.md, UX-WIREFRAMES.md   Product & UX architecture (V1)
+├── .github/             CI and deploy workflows, Dependabot
 ├── docker-compose.yml   Local infrastructure: PostgreSQL + Mailpit
 ├── .env.example         Compose variables (copy to .env)
 └── README.md
@@ -73,6 +75,7 @@ Stop: `docker compose down` · Stop and delete database data: `docker compose do
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Content guide](docs/CONTENT-GUIDE.md)
+- [Deployment & CI/CD](docs/DEPLOYMENT.md)
 - [Design system](docs/DESIGN-SYSTEM.md) — live preview at `/az/styleguide`
 - Product & UX (V1): [Strategy](docs/PRODUCT-STRATEGY.md) · [Personas](docs/USER-PERSONAS.md) ·
   [Information architecture](docs/INFORMATION-ARCHITECTURE.md) · [User journeys](docs/USER-JOURNEYS.md) ·

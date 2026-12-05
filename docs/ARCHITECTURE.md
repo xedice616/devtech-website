@@ -68,6 +68,7 @@ Verified for compatibility on 2026-12-04.
 | openapi-typescript | **7.13.0** | Generates API types from the backend OpenAPI spec |
 | @types/react, @types/node | **19.3.3**, **24.19.4** | |
 | clsx | **2.1.1** | Class-name joining |
+| three | **0.187.0** | Hero 3D scene only — lazy-loaded chunk, skipped on devices without WebGL (Phase 4) |
 | eslint / eslint-config-next | **9.39.5** / **16.5.0** | ESLint 9 flat config (ESLint 10 not yet adopted by the Next plugin set) |
 | vitest / vite / @vitejs/plugin-react | **5.1.2** / **8.4.1** / **6.3.1** | Unit + component tests (jsdom **31.0.1**) |
 | @testing-library/react / user-event / jest-dom | **16.3.3** / **14.6.14** / **8.0.0** | |
@@ -256,20 +257,24 @@ sequenceDiagram
 
 - `contact_message`: `id, full_name, email, subject, message, locale, ip_hash (salted SHA-256), email_status (PENDING/SENT/FAILED), email_attempts, last_error, created_at, sent_at`.
 - Validation: full name 2–100; email valid ≤ 254; subject 3–150 (CR/LF stripped); message 10–5000; trimmed.
-- Errors: RFC 9457 `ProblemDetail` with `errors: [{field, code}]`; mirrored client-side with zod.
+- Errors: RFC 9457 `ProblemDetail` with `errors: [{field, code}]`, one code per field; mirrored client-side in
+  `frontend/src/lib/validation/contact.ts` (plain TypeScript — zod was not added, see Phase 5 notes).
 - Email: plain text to `DEVTECH_CONTACT_RECIPIENT_EMAIL`, `Reply-To` = visitor address.
 - The visitor gets an on-screen confirmation only — no email to arbitrary addresses (prevents spam relay abuse).
-- Rate limit: 3 / 10 min and 10 / day per IP (Bucket4j, in-memory, single instance).
+- Rate limit: 3 / 10 min and 10 / day per IP, in-memory sliding windows for the single V1 instance
+  (`ContactRateLimiter`; written in-house instead of Bucket4j — two fixed limits do not justify a dependency).
+- Without `DEVTECH_CONTACT_RECIPIENT_EMAIL` / `DEVTECH_CONTACT_FROM_EMAIL` notifications are off (startup warning);
+  messages are still stored as `PENDING` and delivered by the retry job once email is configured.
 
 ## 12. Repository structure
 
 ```
 devtech-website/
-├── .github/workflows/ci.yml        (Phase 7)
+├── .github/  workflows/{ci,deploy}.yml  dependabot.yml
 ├── .editorconfig  .gitattributes  .gitignore  .env.example  docker-compose.yml  README.md
-├── docs/          ARCHITECTURE.md  API.md  CONTENT-GUIDE.md
-├── frontend/      messages/  public/{brand,images}/  src/{app,i18n,config,components,lib,styles}/  Dockerfile (Phase 7)
-└── backend/       src/main/java/az/devtech/website/  src/main/resources/db/migration/  src/test/  Dockerfile (Phase 7)
+├── docs/          ARCHITECTURE.md  API.md  CONTENT-GUIDE.md  DEPLOYMENT.md
+├── frontend/      messages/  public/{brand,images}/  src/{app,i18n,config,components,lib,styles}/  Dockerfile
+└── backend/       src/main/java/az/devtech/website/  src/main/resources/db/migration/  src/test/  Dockerfile
 ```
 
 ## 13. Security & validation
@@ -279,7 +284,10 @@ devtech-website/
   `DEVTECH_DB_URL DEVTECH_DB_USERNAME DEVTECH_DB_PASSWORD DEVTECH_MAIL_HOST DEVTECH_MAIL_PORT DEVTECH_MAIL_USERNAME
   DEVTECH_MAIL_PASSWORD DEVTECH_CONTACT_RECIPIENT_EMAIL DEVTECH_CONTACT_FROM_EMAIL DEVTECH_IP_HASH_SALT`.
   Frontend (`API_INTERNAL_URL`) and Compose (`POSTGRES_*`, `MAILPIT_*`) names are unchanged.
-- Backend trusts `X-Forwarded-For` from the Next.js hop only (`server.forward-headers-strategy`) so the rate limiter sees real client IPs.
+- Backend trusts `X-Forwarded-For` only from internal addresses (`server.forward-headers-strategy: native`) so the
+  rate limiter sees real client IPs. Next.js rewrites pass a client's `X-Forwarded-For` through unchanged and add
+  none (checked in Phase 6), so **production requires a reverse proxy in front of Next.js that appends the real
+  client IP** (nginx `$proxy_add_x_forwarded_for`); otherwise all visitors share one limit and the header is spoofable.
 - Bean Validation, request body limit (~16 KB), React auto-escaping; FAQ answers / story bodies are plain text — no raw HTML.
 - Next.js headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`.
 - Production: app DB user without DDL rights (Flyway uses the migration user); only `/actuator/health` exposed; Swagger off; no stack traces in responses.
@@ -345,8 +353,10 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | 2A · Product strategy & UX docs | ✅ Complete (2026-12-05) — `docs/PRODUCT-STRATEGY.md` and related docs |
 | 2B · Bilingual content API | ✅ Complete (2026-12-05) — six GET endpoints, placeholder content; see `docs/API.md` |
 | 3 · Design system (roadmap phase 4, brought forward) | ✅ Complete (2026-12-05) — see `docs/DESIGN-SYSTEM.md`, `frontend/README.md` |
-| Contact API (roadmap phase 3) | Not started — deferred at the user's request |
-| Sections, a11y/SEO/perf, CI/CD (roadmap phases 5–7) | Not started |
+| 4 · Animated hero (part of roadmap phase 5) | ✅ Implemented (2026-12-05) — see `docs/DESIGN-SYSTEM.md` §8 |
+| 5 · Complete frontend: all sections, API client, contact form UI | ✅ Complete (2026-12-05) — see notes below, `docs/DESIGN-SYSTEM.md` §8.3 |
+| 6 · Backend & database integration: Contact API (roadmap phase 3) | ✅ Complete (2026-12-05) — see notes below |
+| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05) and Stage 2 (CI/CD) done; see `docs/DEPLOYMENT.md` |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
@@ -364,3 +374,50 @@ Design-system phase notes (requested as "Phase 3" on 2026-12-05; it is roadmap p
 - Style guide at `/{locale}/styleguide` (noindex, unlinked); production visibility decided in Phase 7.
 - `next build` downloads the two fonts from Google Fonts at build time (self-hosted afterwards); builds need network access.
 - The logo is used only on the dark brand surface (its background is baked in); an official vector/transparent variant would allow light-surface use.
+
+Hero phase notes (requested as "Phase 4" on 2026-12-05):
+- `#home` is the "Find your light" hero (`components/hero/`): a WebGL field of firefly lights with the DevTech firefly guide as its main character. Two earlier versions, the CSS-only "Orbit" and the voxel "Assembly", were rejected in review and replaced. The firefly guide (`components/mascot/`) is global: it is mounted once in `PageShell` and follows the route and section context. Sticker language: `components/stickers/`. See DESIGN-SYSTEM §8. The other nine sections are still skeletons (now numbered; #about uses the dark surface so the hero's scroll dive lands in it).
+- Hero copy (`hero.*` messages) is a **draft** pending DevTech approval (PRODUCT-STRATEGY §10 Q1). No figures row — it needs verified numbers.
+- One new dependency, `three` (+ `@types/three`), justified by the WebGL scene; it is code-split and only fetched by devices that get the 3D experience. No React Three Fiber (unneeded for one draw call). Fraunces italic is now also loaded (accent phrase).
+
+Frontend phase notes (requested as "Phase 5" on 2026-12-05):
+- Routes are unchanged: the brief's "About / Community / Events / Contact pages" map onto the approved single-page
+  IA (INFORMATION-ARCHITECTURE) as sections — About → `#about`; Community → `#paths`, `#team`, `#mentors`,
+  `#projects`; Events → `#stories` (activities tab); Contact → `#contact`. No new routes were added.
+- `page.tsx` calls `connection()` (request-time rendering) and fetches the six endpoints in parallel; each result
+  is `{ok:true,data} | {ok:false}`, so one failure only affects its section. "Upcoming" is computed on the server
+  from the activity date; no events or dates are invented — everything shown comes from the API.
+- No event registration: an activity links to its `externalUrl` when the API provides one, otherwise to the contact
+  form with a pre-filled subject.
+- Contact form: client-side validation mirrors §11 without a schema library (no new dependency); errors are
+  `<field>.<reason>` codes like the backend's. `POST /api/v1/contact` through the `/api/*` rewrite; only `202` is
+  success, `400` maps field codes, `429` shows the rate-limit message, anything else (including today's `404`,
+  because the endpoint is not built) shows the failure banner with the values kept. No success is ever faked.
+- The `/api/*` rewrite is only configured when `API_INTERNAL_URL` is set at build time.
+- About copy (`about.*` messages) is a **draft** pending DevTech approval, like the hero copy.
+- Firefly guide: footer resting spot, bottom-right dock below 1024px (fixes the tablet overlap), form tuck, and
+  click-through tips — see DESIGN-SYSTEM §8.2.
+
+Backend & database integration notes (requested as "Phase 6" on 2026-12-05):
+- `POST /api/v1/contact` implemented on the **existing** V1 `contact_message` table — no new migration was needed
+  (the table, its CHECK constraints and the retry index were part of the approved V1 schema). See `backend/README.md`.
+- One new dependency: `spring-boot-starter-mail` (version managed by Spring Boot) for the team notification.
+- Validation errors are now collapsed to one code per field in `GlobalExceptionHandler` (an empty value used to
+  yield both `required` and `tooShort`); this also applies to the existing `@Valid` path.
+- Frontend: `[locale]/page.tsx` now rejects unknown locales before fetching (a `/favicon.ico` request used to fire
+  seven backend calls with `lang=favicon.ico`); `ContactForm` component tests added.
+- Deployment requirement for Phase 7: reverse proxy that appends the client IP to `X-Forwarded-For` (§13).
+- The Spring Boot mail health indicator is disabled (`management.health.mail.enabled=false`): an SMTP outage must
+  not mark the whole app DOWN, because messages are stored first and retried.
+- Verified on 2026-12-05: backend `mvnw verify` 167/167 (incl. Testcontainers); frontend lint, typecheck, 134/134
+  tests, build. Real round trip with `docker compose` PostgreSQL + Mailpit (backend on port 8081 because 8080 was
+  taken locally): EN and AZ submissions from the browser stored with the right locale and UTF-8, status `SENT`, and
+  delivered to Mailpit with correct To/From/Reply-To; through the Next.js rewrite: 400 (one code per field),
+  honeypot 202 without a row, 4th message 429 with `Retry-After: 600`, 20 KB body 413.
+
+Production readiness notes (requested as "Phase 7" on 2026-12-05):
+- Stage 1 audit chose **Variant A**: one VPS, Docker Compose, Caddy in front (HTTPS + trustworthy `X-Forwarded-For`).
+- Stage 2: GitHub Actions CI (backend verify, frontend lint/types/tests/build, both image builds), manual deploy
+  workflow gated by the `production` environment, Dependabot, multi-stage non-root Dockerfiles. `next.config.ts`
+  emits the standalone server only when `NEXT_OUTPUT=standalone` (set in the Dockerfile), so local `npm start` is
+  unchanged. Details: `docs/DEPLOYMENT.md`.

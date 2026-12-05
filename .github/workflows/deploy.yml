@@ -1,0 +1,126 @@
+# Production deployment (Variant A: one VPS running Docker Compose behind Caddy — docs/DEPLOYMENT.md).
+#
+# Manual only. Flow: full CI on the chosen commit → build and push both images to GHCR, tagged with the commit SHA →
+# deploy job (GitHub Environment "production", which should require a reviewer) pulls exactly that tag on the server
+# over SSH and restarts the stack → smoke test through the public HTTPS URL.
+#
+# Not usable until Stage 5/6: the "production" environment, its secrets/variables and the server-side Compose file
+# must exist first. Secrets are only read from the environment; none are printed or stored in the repository.
+#
+# Environment "production" — secrets:   DEPLOY_SSH_KEY (private key of a deploy-only user)
+#                                         DEPLOY_KNOWN_HOSTS (the server's pinned host key line)
+#                           — variables: DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH (directory with compose.yml + .env),
+#                                         SITE_URL (e.g. https://<domain>)
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    name: Build & push images
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - id: meta
+        name: Image names
+        run: |
+          echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and push
+        run: |
+          docker build --tag "$REGISTRY/backend:$GITHUB_SHA" backend
+          docker build --tag "$REGISTRY/frontend:$GITHUB_SHA" frontend
+          docker push "$REGISTRY/backend:$GITHUB_SHA"
+          docker push "$REGISTRY/frontend:$GITHUB_SHA"
+
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    name: Deploy to production
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE_TAG: ${{ needs.images.outputs.tag }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Check configuration
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH SITE_URL; do
+            if [ -z "${!name}" ]; then echo "::error::Environment variable $name is not set"; exit 1; fi
+          done
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: no trust-on-first-use.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      # The short-lived job token logs the server in to GHCR just for this pull, then logs out again, so no
+      # long-lived registry credential is kept on the server.
+      - name: Pull and restart on the server
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "set -eu; cd '$DEPLOY_PATH'; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin; \
+             trap 'docker logout ghcr.io >/dev/null' EXIT; \
+             export IMAGE_TAG='$IMAGE_TAG'; docker compose pull; docker compose up -d --remove-orphans; \
+             docker image prune --force --filter 'until=168h' >/dev/null" \
+            <<< "$TOKEN"
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null "$SITE_URL/az"
+          curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors -o /dev/null "$SITE_URL/en"
+          # Through the Next.js rewrite to the backend and PostgreSQL.
+          curl --fail --silent --show-error -o /dev/null "$SITE_URL/api/v1/faqs?lang=az"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

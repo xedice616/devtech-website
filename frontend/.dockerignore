@@ -1,0 +1,16 @@
+# Dependencies and build output are recreated inside the image. Never send local secrets.
+node_modules/
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.env
+.env.*
+npm-debug.log*
+Dockerfile
+.dockerignore

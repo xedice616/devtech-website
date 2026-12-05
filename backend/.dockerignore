@@ -1,0 +1,15 @@
+# Only the Maven wrapper, pom.xml and src/ are needed to build the image. Never send local secrets.
+target/
+.env
+.env.*
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+out/
+Dockerfile
+.dockerignore
