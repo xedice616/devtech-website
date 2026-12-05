@@ -37,7 +37,8 @@ npm run build          # production build
 |---|---|
 | `src/styles/tokens.test.ts` | Palette and semantic roles exist; **WCAG AA contrast** of every role pair on light and dark surfaces |
 | `src/lib/api/api.test.ts` | Content client (query params, 1 h cache; missing URL, HTTP error, network error or non-list body → `ok:false`, never throws); contact client outcome per status (202/400/429/other) |
-| `src/lib/validation/contact.test.ts` | Contact rules and limits, normalisation (trim, CR/LF in subject), server error code parsing |
+| `src/lib/validation/contact.test.ts` | Contact rules and limits (counted in code points, like the backend and DB), normalisation (trim, CR/LF in subject), server error code parsing |
+| `src/config/security-headers.test.ts` | Production CSP (no `unsafe-eval`, no remote origins, `frame-ancestors 'none'`), dev-only relaxations, full header set |
 | `src/components/sections/__tests__/ContactForm.test.tsx` | Client validation before any request, request body (normalised, `locale`, honeypot), loading state, success + focus, server `400` codes on fields, `429`, `5xx`/network → failure banner with input kept, axe |
 | `src/lib/format.test.ts` | Dates in both languages without day shift, date parts, "upcoming" |
 | `src/messages.test.ts` | `az.json` / `en.json` identical keys and ICU placeholders, no empty strings, nav labels for all sections, enum labels for every backend code |
@@ -70,6 +71,14 @@ frontend/
     ├── styles/          tokens.css; motion.css; mascot.css; stickers.css; sections.css
     └── test/            Vitest setup, renderIntl, axe helper
 ```
+
+## Security headers and health
+
+`next.config.ts` sends the headers from `src/config/security-headers.ts` on every route: CSP (self-hosted scripts,
+styles, fonts and images only; `'unsafe-inline'` scripts are still needed by Next.js hydration — a nonce-based CSP
+is the upgrade path), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and COOP.
+HSTS is set by Caddy in production (`docs/DEPLOYMENT.md` §3). `GET /healthz` returns `ok` (no cache) for the
+container health check and is excluded from locale routing in `proxy.ts`.
 
 ## Environment
 

@@ -1,0 +1,149 @@
+# DevTech production stack — Variant A: one VPS, Docker Compose (docs/DEPLOYMENT.md).
+#
+# On the server, this directory (deploy/) holds compose.yml, Caddyfile, postgres/init/ and a .env file created from
+# .env.example (chmod 600, never committed). Images come from GHCR, tagged with the commit SHA (IMAGE_TAG).
+#
+#   docker compose up -d        # start / update
+#   docker compose ps           # every service should be "healthy"
+#
+# Networks: only Caddy publishes ports. Caddy reaches the frontend (edge); the frontend reaches the backend (app);
+# only the backend reaches PostgreSQL (db, internal: no route to the internet). The backend is never reachable from
+# Caddy or from outside.
+
+name: devtech
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2.11.9-alpine
+    ports:
+      - "${DEVTECH_HTTP_PORT:-80}:80"
+      - "${DEVTECH_HTTPS_PORT:-443}:443"
+      - "${DEVTECH_HTTPS_PORT:-443}:443/udp"
+    environment:
+      DEVTECH_SITE_DOMAIN: ${DEVTECH_SITE_DOMAIN:?Set DEVTECH_SITE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # certificates and ACME account — keep across deploys
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks: [edge]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    <<: *defaults
+    image: ${DEVTECH_IMAGE_REGISTRY:-ghcr.io/xedice616/devtech-website}/frontend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache       # Next.js data/image cache; rebuilt after a restart
+    cap_drop: [ALL]
+    networks: [edge, app]
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Liveness only: a backend outage must not take the site down (pages degrade gracefully).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  backend:
+    <<: *defaults
+    image: ${DEVTECH_IMAGE_REGISTRY:-ghcr.io/xedice616/devtech-website}/backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DEVTECH_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-devtech}
+      # Runtime role: read content, write contact messages, no DDL (backend afterMigrate.sql).
+      DEVTECH_DB_USERNAME: ${DEVTECH_DB_USERNAME:?Set DEVTECH_DB_USERNAME in .env}
+      DEVTECH_DB_PASSWORD: ${DEVTECH_DB_PASSWORD:?Set DEVTECH_DB_PASSWORD in .env}
+      # Schema owner, used only by Flyway at startup.
+      DEVTECH_FLYWAY_USERNAME: ${DEVTECH_FLYWAY_USERNAME:?Set DEVTECH_FLYWAY_USERNAME in .env}
+      DEVTECH_FLYWAY_PASSWORD: ${DEVTECH_FLYWAY_PASSWORD:?Set DEVTECH_FLYWAY_PASSWORD in .env}
+      DEVTECH_IP_HASH_SALT: ${DEVTECH_IP_HASH_SALT:?Set DEVTECH_IP_HASH_SALT in .env}
+      DEVTECH_MAIL_HOST: ${DEVTECH_MAIL_HOST:-}
+      DEVTECH_MAIL_PORT: ${DEVTECH_MAIL_PORT:-587}
+      DEVTECH_MAIL_USERNAME: ${DEVTECH_MAIL_USERNAME:-}
+      DEVTECH_MAIL_PASSWORD: ${DEVTECH_MAIL_PASSWORD:-}
+      # Blank → notifications off; messages are stored and delivered once configured.
+      DEVTECH_CONTACT_RECIPIENT_EMAIL: ${DEVTECH_CONTACT_RECIPIENT_EMAIL:-}
+      DEVTECH_CONTACT_FROM_EMAIL: ${DEVTECH_CONTACT_FROM_EMAIL:-}
+    networks: [app, db]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Readiness (database included, SMTP never). The JRE image has no curl, so bash's /dev/tcp sends the request.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  postgres:
+    <<: *defaults
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-devtech}
+      # Bootstrap superuser: used only by the init script and for administration/backups, never by the application.
+      POSTGRES_USER: ${POSTGRES_USER:-devtech_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # Read by postgres/init/10-roles.sh on first start to create the schema owner and the runtime role.
+      DEVTECH_FLYWAY_USERNAME: ${DEVTECH_FLYWAY_USERNAME:?Set DEVTECH_FLYWAY_USERNAME in .env}
+      DEVTECH_FLYWAY_PASSWORD: ${DEVTECH_FLYWAY_PASSWORD:?Set DEVTECH_FLYWAY_PASSWORD in .env}
+      DEVTECH_DB_USERNAME: ${DEVTECH_DB_USERNAME:?Set DEVTECH_DB_USERNAME in .env}
+      DEVTECH_DB_PASSWORD: ${DEVTECH_DB_PASSWORD:?Set DEVTECH_DB_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18+ images keep data in a version-specific subdirectory of /var/lib/postgresql.
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  edge: {}
+  app: {}
+  db:
+    internal: true
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+  postgres-data: {}

@@ -113,7 +113,8 @@ export function TextArea({
   ...textarea
 }: TextAreaProps) {
   const { id, hintId, errorId } = useFieldIds(idProp);
-  const length = typeof value === "string" ? value.length : 0;
+  // Code points, like the validation rules (an emoji counts as one character).
+  const length = typeof value === "string" ? Array.from(value).length : 0;
   return (
     <FieldFrame {...{ id, hintId, errorId, label, hint, error, optionalLabel, required, className }}>
       <textarea

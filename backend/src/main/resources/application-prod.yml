@@ -6,6 +6,16 @@ spring:
     url: ${DEVTECH_DB_URL}
     username: ${DEVTECH_DB_USERNAME}
     password: ${DEVTECH_DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # PostgreSQL error details echo row values ("Failing row contains (…name, email…)"); keep them out of
+        # exception messages and therefore out of logs.
+        logServerErrorDetail: false
+  # Migrations run as the schema owner; the datasource above is the runtime role without DDL rights
+  # (afterMigrate.sql, docs/DEPLOYMENT.md "Database roles").
+  flyway:
+    user: ${DEVTECH_FLYWAY_USERNAME}
+    password: ${DEVTECH_FLYWAY_PASSWORD}
 
 management:
   endpoint:
@@ -17,3 +27,13 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# JSON log lines (Elastic Common Schema) on stdout; Docker's json-file driver rotates them (deploy/compose.yml).
+# Request lines carry http.request.id (RequestIdFilter). Contact logs contain only the message id and locale.
+logging:
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        name: devtech-website-backend

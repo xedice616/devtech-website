@@ -110,7 +110,9 @@ jobs:
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "set -eu; cd '$DEPLOY_PATH'; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin; \
              trap 'docker logout ghcr.io >/dev/null' EXIT; \
-             export IMAGE_TAG='$IMAGE_TAG'; docker compose pull; docker compose up -d --remove-orphans; \
+             grep -q '^IMAGE_TAG=' .env && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=$IMAGE_TAG/' .env \
+               || echo 'IMAGE_TAG=$IMAGE_TAG' >> .env; \
+             docker compose pull; docker compose up -d --remove-orphans --wait; \
              docker image prune --force --filter 'until=168h' >/dev/null" \
             <<< "$TOKEN"
 

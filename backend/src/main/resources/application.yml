@@ -17,6 +17,9 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    placeholders:
+      # Role the application connects as; db/migration/afterMigrate.sql grants it least privileges.
+      runtime_role: ${DEVTECH_DB_USERNAME:devtech_app}
   mvc:
     problemdetails:
       enabled: true
@@ -62,6 +65,13 @@ management:
   endpoint:
     health:
       show-details: never
+      # /actuator/health/liveness: the process is alive (restart if not).
+      # /actuator/health/readiness: can serve traffic — includes the database, never SMTP (mail health is off).
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 
 springdoc:
   # Disabled by default; enabled explicitly in local/test profiles.

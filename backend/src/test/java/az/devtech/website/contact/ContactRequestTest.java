@@ -78,7 +78,7 @@ class ContactRequestTest {
     void enforcesLengthLimitsAfterTrimming() {
         ContactRequest request = new ContactRequest(" A ", "a@example.com", "Hi", "too short", "az", "");
         assertThat(violations(request)).containsOnlyKeys("fullName", "subject", "message")
-                .allSatisfy((field, constraint) -> assertThat(constraint).isEqualTo("Size"));
+                .allSatisfy((field, constraint) -> assertThat(constraint).isEqualTo("CodePointLength"));
 
         ContactRequest tooLong = new ContactRequest("x".repeat(101), "a@example.com", "s".repeat(151), "m".repeat(5001), "az", "");
         assertThat(violations(tooLong)).containsOnlyKeys("fullName", "subject", "message");
@@ -112,5 +112,50 @@ class ContactRequestTest {
         assertThat(new ContactRequest("A", "b", "c", "d", "az", null).isBot()).isFalse();
         assertThat(new ContactRequest("A", "b", "c", "d", "az", "  ").isBot()).isFalse();
         assertThat(new ContactRequest("A", "b", "c", "d", "az", "http://spam.example").isBot()).isTrue();
+    }
+
+    // ------------------------------------------------------------------ code points (PostgreSQL char_length)
+
+    /** U+1F600: one code point, two UTF-16 code units. */
+    static final String EMOJI = new String(Character.toChars(0x1F600));
+
+    @Test
+    void singleEmojiNameIsTooShortLikeInTheDatabase() {
+        // Before: @Size counted 2 UTF-16 units and accepted it; char_length() = 1 then failed the CHECK (HTTP 500).
+        assertThat(violations(new ContactRequest(EMOJI, "a@example.com", "Subject", "Long enough text", "az", "")))
+                .containsEntry("fullName", "CodePointLength");
+    }
+
+    @Test
+    void twoEmojiNameIsValid() {
+        assertThat(violations(new ContactRequest(EMOJI + EMOJI, "a@example.com", "Subject", "Long enough text", "az", "")))
+                .isEmpty();
+    }
+
+    @Test
+    void maximumIsCountedInCodePointsToo() {
+        // 100 emoji = 200 UTF-16 units: the database accepts it, so the API must too.
+        assertThat(violations(new ContactRequest(EMOJI.repeat(100), "a@example.com", "Subject", "Long enough text", "az", "")))
+                .isEmpty();
+        assertThat(violations(new ContactRequest(EMOJI.repeat(101), "a@example.com", "Subject", "Long enough text", "az", "")))
+                .containsEntry("fullName", "CodePointLength");
+    }
+
+    @Test
+    void messageAndSubjectBoundariesUseCodePoints() {
+        assertThat(violations(new ContactRequest("Aysel", "a@example.com", EMOJI.repeat(2), EMOJI.repeat(9), "az", "")))
+                .containsOnlyKeys("subject", "message");
+        assertThat(violations(new ContactRequest("Aysel", "a@example.com", EMOJI.repeat(3), EMOJI.repeat(10), "az", "")))
+                .isEmpty();
+    }
+
+    @Test
+    void existingNamesStayValid() {
+        String decomposedE = "e" + (char) 0x0301 + "e"; // 3 code points, like char_length()
+        for (String name : new String[] {"Aysel Məmmədova", "Əli", "Şəhla Ağayeva", "Jo", "Ünal Çələbi", "O'Brien",
+                "Анна", decomposedE}) {
+            assertThat(violations(new ContactRequest(name, "a@example.com", "Subject", "Long enough text", "az", "")))
+                    .as(name).isEmpty();
+        }
     }
 }

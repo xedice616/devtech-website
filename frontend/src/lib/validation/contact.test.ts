@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeContact, parseServerErrors, validateContact, validateContactField } from "./contact";
+import { codePointLength, normalizeContact, parseServerErrors, validateContact, validateContactField } from "./contact";
 
 describe("contact validation (mirrors ARCHITECTURE §11)", () => {
   it("accepts a valid message", () => {
@@ -15,6 +15,18 @@ describe("contact validation (mirrors ARCHITECTURE §11)", () => {
     expect(validateContactField("subject", "Hi")).toBe("tooShort");
     expect(validateContactField("message", "short")).toBe("tooShort");
     expect(validateContactField("message", "x".repeat(5001))).toBe("tooLong");
+  });
+
+  it("counts code points like the server and PostgreSQL, not UTF-16 units", () => {
+    const emoji = String.fromCodePoint(0x1f600); // .length === 2
+    expect(codePointLength(emoji)).toBe(1);
+    expect(validateContactField("fullName", emoji)).toBe("tooShort");
+    expect(validateContactField("fullName", emoji.repeat(2))).toBeUndefined();
+    expect(validateContactField("fullName", emoji.repeat(100))).toBeUndefined();
+    expect(validateContactField("fullName", emoji.repeat(101))).toBe("tooLong");
+    expect(validateContactField("message", emoji.repeat(9))).toBe("tooShort");
+    expect(validateContactField("message", emoji.repeat(10))).toBeUndefined();
+    expect(validateContactField("fullName", "Əli")).toBeUndefined();
   });
 
   it("trims and removes line breaks from the subject like the server", () => {

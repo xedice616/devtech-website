@@ -10,6 +10,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Notification flow with real PostgreSQL and a mocked SMTP sender: the message is committed first, then sent
@@ -44,6 +47,9 @@ class ContactNotificationIntegrationTest extends AbstractIntegrationTest {
 
     @MockitoBean
     private JavaMailSender mailSender;
+
+    @Autowired
+    private MockMvc mvc;
 
     @BeforeEach
     void clean() {
@@ -87,6 +93,10 @@ class ContactNotificationIntegrationTest extends AbstractIntegrationTest {
         assertThat(message.getEmailAttempts()).isEqualTo(1);
         assertThat(message.getLastError()).contains("Connection refused");
         assertThat(message.getSentAt()).isNull();
+
+        // An SMTP outage never makes the backend unhealthy: the message is stored and will be retried.
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
     @Test

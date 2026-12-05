@@ -37,6 +37,7 @@ Verified for compatibility on 2026-12-04.
 | Node.js | **24** (LTS) | Next.js 16.5 requires `>=20.9.0` |
 | PostgreSQL image | **`postgres:18.7-alpine`** | 18.x chosen over 19.x (newer major) for maturity. Data volume mounted at `/var/lib/postgresql` as required by 18+ images |
 | Mailpit image | **`axllent/mailpit:v1.34.1`** | Local SMTP catcher |
+| Caddy image | **`caddy:2.11.9-alpine`** | Production reverse proxy / TLS (Phase 7 Stage 3, `deploy/`) |
 | Maven | **3.10.2** (via Maven Wrapper 3.3.4, `only-script`) | Latest stable 3.x (corrected in Phase 1 — Phase 0 listed 3.9.16 after checking only the 3.9 line). Maven 4.0 is still a release candidate — not used |
 
 ### Backend (Maven)
@@ -52,7 +53,7 @@ Verified for compatibility on 2026-12-04.
 | ↳ Testcontainers | 2.0.5 | managed |
 | ↳ JUnit Jupiter | 6.1.3 | managed |
 | springdoc-openapi (webmvc-ui) | **3.2.1** | 3.2.1 is built against Spring Boot 4.2.0 — compatible |
-| Bucket4j (`bucket4j_jdk17-core`) | **8.23.0** | In-memory rate limiting |
+| ~~Bucket4j~~ | — | Not used: the two fixed limits are implemented in-house (`ContactRateLimiter`, §11) |
 
 ### Frontend (npm)
 
@@ -63,9 +64,8 @@ Verified for compatibility on 2026-12-04.
 | typescript | **5.9.3** | See decision below |
 | tailwindcss / @tailwindcss/postcss | **4.3.5** | CSS-first configuration (`@theme`) |
 | next-intl | **4.16.3** | Locale routing + UI messages |
-| zod | **4.6.7** | Contact form schema |
-| react-hook-form | **7.92.0** | Contact form state |
-| openapi-typescript | **7.13.0** | Generates API types from the backend OpenAPI spec |
+| ~~zod~~, ~~react-hook-form~~ | — | Not used: contact validation and state are plain TypeScript/React (Phase 5 notes) |
+| ~~openapi-typescript~~ | — | Not used: API types are hand-written in `src/lib/api/` |
 | @types/react, @types/node | **19.3.3**, **24.19.4** | |
 | clsx | **2.1.1** | Class-name joining |
 | three | **0.187.0** | Hero 3D scene only — lazy-loaded chunk, skipped on devices without WebGL (Phase 4) |
@@ -240,6 +240,7 @@ sequenceDiagram
     participant D as PostgreSQL
     participant S as SMTP
     V->>N: POST /api/v1/contact {fullName,email,subject,message,locale,website(honeypot)}
+    Note over V,N: production: via Caddy, which sets X-Forwarded-For to the real client IP
     N->>B: rewrite (X-Forwarded-For preserved)
     B->>B: rate limit (per IP) → 429
     B->>B: honeypot filled? → 202, silently discard
@@ -257,6 +258,8 @@ sequenceDiagram
 
 - `contact_message`: `id, full_name, email, subject, message, locale, ip_hash (salted SHA-256), email_status (PENDING/SENT/FAILED), email_attempts, last_error, created_at, sent_at`.
 - Validation: full name 2–100; email valid ≤ 254; subject 3–150 (CR/LF stripped); message 10–5000; trimmed.
+  Lengths are counted in Unicode code points (`@CodePointLength` in Java, `Array.from(value).length` in the
+  frontend), the same as PostgreSQL `char_length` in the `CHECK` constraints.
 - Errors: RFC 9457 `ProblemDetail` with `errors: [{field, code}]`, one code per field; mirrored client-side in
   `frontend/src/lib/validation/contact.ts` (plain TypeScript — zod was not added, see Phase 5 notes).
 - Email: plain text to `DEVTECH_CONTACT_RECIPIENT_EMAIL`, `Reply-To` = visitor address.
@@ -285,12 +288,16 @@ devtech-website/
   DEVTECH_MAIL_PASSWORD DEVTECH_CONTACT_RECIPIENT_EMAIL DEVTECH_CONTACT_FROM_EMAIL DEVTECH_IP_HASH_SALT`.
   Frontend (`API_INTERNAL_URL`) and Compose (`POSTGRES_*`, `MAILPIT_*`) names are unchanged.
 - Backend trusts `X-Forwarded-For` only from internal addresses (`server.forward-headers-strategy: native`) so the
-  rate limiter sees real client IPs. Next.js rewrites pass a client's `X-Forwarded-For` through unchanged and add
-  none (checked in Phase 6), so **production requires a reverse proxy in front of Next.js that appends the real
-  client IP** (nginx `$proxy_add_x_forwarded_for`); otherwise all visitors share one limit and the header is spoofable.
-- Bean Validation, request body limit (~16 KB), React auto-escaping; FAQ answers / story bodies are plain text — no raw HTML.
-- Next.js headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`.
-- Production: app DB user without DDL rights (Flyway uses the migration user); only `/actuator/health` exposed; Swagger off; no stack traces in responses.
+  rate limiter sees real client IPs. Next.js rewrites pass the header through unchanged, so in production **Caddy**
+  (no `trusted_proxies`) discards any client-supplied value and sets the real connection address. Implemented and
+  verified in Phase 7 Stage 3 — `docs/DEPLOYMENT.md` §2.
+- Bean Validation, request body limit 16 KB (also enforced for chunked bodies; Caddy adds a 64 KB guard on `/api/*`),
+  React auto-escaping; FAQ answers / story bodies are plain text — no raw HTML.
+- Headers: Next.js sets CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors 'none'`,
+  `Permissions-Policy`, COOP (`frontend/src/config/security-headers.ts`); Caddy sets HSTS and nosniff on API responses.
+- Production: Flyway runs as the schema owner, the app as a runtime role without DDL rights (`afterMigrate.sql`
+  grants); only `/actuator/health` (+ liveness/readiness) exposed; Swagger off; no stack traces in responses;
+  ECS JSON logs with request ids and no contact PII.
 - Dependabot for Maven, npm, Docker.
 
 ## 14. Roadmap
@@ -356,7 +363,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | 4 · Animated hero (part of roadmap phase 5) | ✅ Implemented (2026-12-05) — see `docs/DESIGN-SYSTEM.md` §8 |
 | 5 · Complete frontend: all sections, API client, contact form UI | ✅ Complete (2026-12-05) — see notes below, `docs/DESIGN-SYSTEM.md` §8.3 |
 | 6 · Backend & database integration: Contact API (roadmap phase 3) | ✅ Complete (2026-12-05) — see notes below |
-| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05) and Stage 2 (CI/CD) done; see `docs/DEPLOYMENT.md` |
+| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05), Stage 2 (CI/CD) and Stage 3 (security & infrastructure) done; see `docs/DEPLOYMENT.md` |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
@@ -406,7 +413,7 @@ Backend & database integration notes (requested as "Phase 6" on 2026-12-05):
   yield both `required` and `tooShort`); this also applies to the existing `@Valid` path.
 - Frontend: `[locale]/page.tsx` now rejects unknown locales before fetching (a `/favicon.ico` request used to fire
   seven backend calls with `lang=favicon.ico`); `ContactForm` component tests added.
-- Deployment requirement for Phase 7: reverse proxy that appends the client IP to `X-Forwarded-For` (§13).
+- Deployment requirement for Phase 7: reverse proxy that sets the client IP in `X-Forwarded-For` (§13; done in Phase 7 Stage 3 with Caddy).
 - The Spring Boot mail health indicator is disabled (`management.health.mail.enabled=false`): an SMTP outage must
   not mark the whole app DOWN, because messages are stored first and retried.
 - Verified on 2026-12-05: backend `mvnw verify` 167/167 (incl. Testcontainers); frontend lint, typecheck, 134/134
@@ -421,3 +428,10 @@ Production readiness notes (requested as "Phase 7" on 2026-12-05):
   workflow gated by the `production` environment, Dependabot, multi-stage non-root Dockerfiles. `next.config.ts`
   emits the standalone server only when `NEXT_OUTPUT=standalone` (set in the Dockerfile), so local `npm start` is
   unchanged. Details: `docs/DEPLOYMENT.md`.
+- Stage 3 (security & infrastructure): `deploy/` with Caddy (HTTPS, client-IP handling, request ids, 64 KB body
+  guard), production Compose (three networks, backend and PostgreSQL unreachable from outside, read-only containers,
+  `cap_drop: ALL`, health-ordered start) and the PostgreSQL role init script; chunked body limit; code-point length
+  validation shared by Java, frontend and DB; separate Flyway/runtime DB roles; security headers; liveness/readiness
+  probes and Next.js `/healthz`; ECS JSON logs with `X-Request-Id` correlation. CI also validates the Compose file and
+  Caddyfile. Verified on 2026-12-05: backend 199/199, frontend 138/138 + lint/types/build, and a full local run of the
+  production stack (`docs/DEPLOYMENT.md` §12). No new dependencies.

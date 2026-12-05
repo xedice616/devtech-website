@@ -55,10 +55,24 @@ Flyway applies `src/main/resources/db/migration` on startup.
 |---|---|---|---|---|
 | `local` | default when no profile is set | `DEVTECH_DB_URL` / `DEVTECH_DB_USERNAME` default to Compose values; `DEVTECH_DB_PASSWORD` required; reads `backend/.env` | on | shown |
 | `test` | integration tests | Testcontainers (`@ServiceConnection`) | on | hidden |
-| `prod` | `SPRING_PROFILES_ACTIVE=prod` | `DEVTECH_DB_URL`, `DEVTECH_DB_USERNAME`, `DEVTECH_DB_PASSWORD` all required | off | hidden |
+| `prod` | `SPRING_PROFILES_ACTIVE=prod` | `DEVTECH_DB_URL`, `DEVTECH_DB_USERNAME`, `DEVTECH_DB_PASSWORD` (runtime role) and `DEVTECH_FLYWAY_USERNAME`, `DEVTECH_FLYWAY_PASSWORD` (schema owner) all required | off | hidden |
 
 Shared settings (`application.yml`): `ddl-auto=validate` (Flyway owns the schema), `open-in-view=false`,
 UTC JDBC time zone, RFC 9457 problem details, only `/actuator/health` exposed, no stack traces in responses.
+
+**Database roles (prod).** Flyway connects as the schema owner and the application as a separate runtime role
+without DDL rights. After every migration the `afterMigrate.sql` callback grants the runtime role (placeholder
+`runtime_role` = `DEVTECH_DB_USERNAME`) `SELECT` on all tables, `INSERT`/`UPDATE` on `contact_message` only and
+no access to `flyway_schema_history`. Locally both are the same user and the callback does nothing. See
+[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) §4.
+
+**Health probes.** `/actuator/health/liveness` (process only) and `/actuator/health/readiness`
+(`readinessState` + `db`). SMTP is not part of either, so a mail outage never makes the app unhealthy.
+
+**Logging.** The prod profile writes one ECS JSON object per line (`service.name=devtech-website-backend`).
+`RequestIdFilter` puts the `X-Request-Id` (from Caddy, or a generated UUID if missing/invalid) into the MDC as
+`http.request.id` and echoes it in the response. Contact data (name, email, message, IP) is never logged, and
+PostgreSQL error details are not echoed (`logServerErrorDetail=false`).
 
 ## Code layout
 
@@ -88,8 +102,11 @@ src/main/resources/
 `ContactController`, `ContactRateLimiter` (in-memory, 3/10 min + 10/day per IP), `IpHasher` (salted SHA-256),
 `ContactNotifier` (async send after commit + retry job every 10 min) → `ContactDelivery` → `ContactMailer`
 (plain text, `Reply-To` = visitor), `ContactProperties`, `ContactConfig`.
-`common/web/` also has `RequestBodyLimitFilter` (16 KB → 413), `RequestValidationException`,
-`RateLimitExceededException` (→ 429 + `Retry-After`).
+`common/web/` also has `RequestBodyLimitFilter` (16 KB → 413, also for chunked bodies without `Content-Length`:
+at most 16 KB + 1 byte is read into memory), `RequestIdFilter`, `RequestValidationException`,
+`RateLimitExceededException` (→ 429 + `Retry-After`). `common/validation/` has `@CodePointLength`: length limits
+counted in Unicode code points, the same as PostgreSQL `char_length` in the `CHECK` constraints (an emoji counts as
+one character, not two UTF-16 units).
 
 ## Contact notifications (email)
 
@@ -107,11 +124,11 @@ startup; they are delivered by the retry job once email is configured. Locally, 
 (`FAILED`, `email_attempts`, `last_error`) and retried every 10 minutes, at most 5 attempts in total.
 The mail health indicator is disabled, so an SMTP outage does not turn `/actuator/health` DOWN.
 
-**Deployment requirement (Phase 7):** the rate limiter keys on the client IP from `X-Forwarded-For`
-(`server.forward-headers-strategy=native`, trusted from internal addresses only). Next.js rewrites forward a
-client-supplied `X-Forwarded-For` unchanged and add none of their own (verified in Phase 6), so production needs a
-reverse proxy in front of Next.js that appends the real client address (e.g. nginx
-`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). Without it, every visitor shares one limit.
+**Client IP:** the rate limiter keys on the client IP from `X-Forwarded-For`
+(`server.forward-headers-strategy=native`: the rightmost address not on an internal network). In production Caddy
+discards any client-supplied `X-Forwarded-For` and sets the real connection address, which Next.js passes through
+to the backend, so a spoofed header cannot change the key (verified with `ContactHttpIntegrationTest` and on the
+local production stack — [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) §2).
 
 ## Database schema (V1)
 
@@ -135,16 +152,20 @@ See [`../docs/API.md`](../docs/API.md).
 | `ContentApiTest` | All six endpoints: fields, `az` default, per-item fallback, exclusion, unpublished hidden, ordering, category filters, partner without translation, `Cache-Control`, `lang`/`category` 400s |
 | `ContentTranslationCompletenessTest` | CI gate on shipped content: every published item has `az` + `en` (partners: none or both); every endpoint serves all items in both languages without fallback |
 | `GlobalExceptionHandlerTest` | `?lang=` default/accept/reject, validation codes, malformed JSON, 404, 405, generic 500 without leaks |
-| `ContactRequestTest` | Normalisation (trim, subject CR/LF), every Bean Validation rule and limit, honeypot detection (unit) |
+| `ContactRequestTest` | Normalisation (trim, subject CR/LF), every Bean Validation rule and limit (code points: emoji edge cases), honeypot detection (unit) |
+| `RequestBodyLimitFilterTest` | Declared `Content-Length` over the limit, chunked over/at the limit, body passed on intact (stream and reader), bodyless and non-API requests untouched (unit) |
+| `RequestIdFilterTest` | Valid id kept, invalid/missing id replaced, MDC set and cleared (unit) |
+| `ContactHttpIntegrationTest` | Real Tomcat over HTTP: chunked UTF-8 → 202, chunked 20 KB / 5 MB → 413, trusted-proxy XFF hashed, spoofed leftmost XFF ignored |
+| `RuntimeDatabaseRoleIntegrationTest` | Separate Flyway/runtime roles: app reads and inserts, but cannot create, drop, delete or touch `flyway_schema_history` |
 | `ContactRateLimiterTest` | 3/10 min with exact `Retry-After`, sliding window, per-client isolation, 10/day, eviction (unit, controlled clock) |
 | `IpHasherTest` | Salted SHA-256, salt sensitivity, nothing stored without salt (unit) |
 | `ContactServiceTest` | Stores `PENDING` + publishes event; honeypot discarded before validation; invalid → nothing stored (unit, mocks) |
 | `ContactDeliveryTest` | Mail content (to/from/Reply-To/subject/body), SENT/FAILED bookkeeping, error truncation, skips, enablement (unit, mocked SMTP) |
 | `ContactControllerTest` | HTTP contract (WebMvc slice): 202, codes per field (one each), 413, 415, 429 + `Retry-After`, malformed JSON, honeypot |
-| `ContactApiIntegrationTest` | Real PostgreSQL: normalised `PENDING` row with IP hash, invalid/honeypot not stored, 4th request → 429 |
-| `ContactNotificationIntegrationTest` | Real PostgreSQL + mocked SMTP: sent after commit (`SENT`), failure recorded (`FAILED`), retry query, retry job |
-| `OperationalEndpointsTest` | Health UP, only health exposed, OpenAPI + Swagger UI served |
-| `ProdProfileTest` | Prod profile starts; API docs/Swagger disabled; health details hidden |
+| `ContactApiIntegrationTest` | Real PostgreSQL: normalised `PENDING` row with IP hash, invalid/honeypot not stored, 4th request → 429, Java and DB `CHECK` agree on emoji/edge-case names |
+| `ContactNotificationIntegrationTest` | Real PostgreSQL + mocked SMTP: sent after commit (`SENT`), failure recorded (`FAILED`), retry query, retry job, app stays healthy/ready after an SMTP failure |
+| `OperationalEndpointsTest` | Health UP, liveness/readiness probes, only health exposed, `X-Request-Id` echoed, OpenAPI + Swagger UI served |
+| `ProdProfileTest` | Prod profile starts; API docs/Swagger disabled; health details hidden; ECS JSON logs with request id and no contact PII; DB errors don't echo row values |
 | `DevtechWebsiteBackendApplicationTests` | Context loads |
 
 `TestOnlyController` lives in test sources only, to exercise the error handler independently of real endpoints.

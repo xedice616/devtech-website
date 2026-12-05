@@ -95,6 +95,24 @@ jobs:
         with:
           persist-credentials: false
 
+      # Production Compose file and Caddyfile parse and validate (dummy, CI-only values; no secrets involved).
+      - name: Validate deploy configuration
+        run: |
+          cat > "$RUNNER_TEMP/deploy.env" <<'EOF'
+          DEVTECH_SITE_DOMAIN=example.test
+          IMAGE_TAG=ci
+          POSTGRES_PASSWORD=ci-only
+          DEVTECH_FLYWAY_USERNAME=devtech_owner
+          DEVTECH_FLYWAY_PASSWORD=ci-only
+          DEVTECH_DB_USERNAME=devtech_app
+          DEVTECH_DB_PASSWORD=ci-only
+          DEVTECH_IP_HASH_SALT=ci-only
+          EOF
+          docker compose --file deploy/compose.yml --env-file "$RUNNER_TEMP/deploy.env" config --quiet
+          docker run --rm -e DEVTECH_SITE_DOMAIN=example.test \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
       # Build only (nothing is pushed): proves both Dockerfiles still produce an image.
       - name: Backend image
         run: |

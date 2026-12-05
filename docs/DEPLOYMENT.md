@@ -1,65 +1,161 @@
 # Deployment & CI/CD
 
-> **Status:** Phase 7 · Stage 2 — CI, Dependabot, Dockerfiles and the (not yet usable) deploy workflow exist.
-> Production Compose file, Caddy configuration, server setup and secrets follow in Stages 3–5. Nothing is deployed.
+> **Status:** Phase 7 · Stage 3 — CI, Dockerfiles, the production Compose stack (`deploy/`) with Caddy, database
+> roles, health checks, structured logging and security headers exist and were verified locally. Server setup, SMTP
+> provider and secrets follow in Stage 5. **Nothing is deployed.**
 
-## 1. Chosen architecture (Variant A, approved 2026-12-05)
+## 1. Architecture (Variant A, approved 2026-12-05)
 
-One VPS running Docker Compose:
+One VPS running `deploy/compose.yml`:
 
 ```
-Internet ──443/80──► Caddy (HTTPS, sets X-Forwarded-For) ──► frontend (Next.js :3000)
-                                                               │  /api/* rewrite + server-side fetches
-                                                               ▼
-                                                      backend (Spring Boot :8080) ──► postgres (:5432)
-                                                               └──► SMTP provider (587, STARTTLS)
+                 ┌──────────────────────────── VPS (firewall: 22 key-only, 80, 443) ──────────────────────────┐
+Internet ─80/443─► caddy ──edge──► frontend:3000 ──app──► backend:8080 ──db (internal)──► postgres:5432        │
+                 │ HTTPS, HSTS      Next.js: pages,          Spring Boot:            no internet route          │
+                 │ X-Forwarded-For  /api/* rewrite,          REST, Flyway,                                      │
+                 │ X-Request-Id     CSP headers              rate limit ──app──► SMTP provider (587, STARTTLS)  │
+                 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Only Caddy publishes ports (80, 443). Frontend, backend and PostgreSQL stay on the private Compose network.
-- A single backend instance, so the in-memory contact rate limiter is sufficient (see ARCHITECTURE §11).
-- Firewall: 22 (SSH, key only), 80, 443.
+| Network | Members | Purpose |
+|---|---|---|
+| `edge` | caddy, frontend | Caddy can reach only the frontend |
+| `app` | frontend, backend | `/api/*` rewrite and server-side content fetches; outbound SMTP for the backend |
+| `db` (`internal: true`) | backend, postgres | Only the backend reaches PostgreSQL; no route to the internet |
 
-## 2. CI — `.github/workflows/ci.yml`
+- Only Caddy publishes ports (80, 443 TCP, 443 UDP for HTTP/3). The backend and PostgreSQL publish none and are not
+  on Caddy's network, so they are unreachable from the internet and from Caddy (verified: `backend:8080` does not even
+  resolve inside the Caddy container). `/actuator/*` is therefore never public.
+- AZ/EN routes are served by Next.js unchanged (`/` → 307 `/az` or `/en` by `Accept-Language`).
+- A single backend instance, so the in-memory contact rate limiter is correct (see §7 for scaling out).
+
+## 2. Caddy — `deploy/Caddyfile`
+
+- `DEVTECH_SITE_DOMAIN` (one or several comma-separated host names): automatic Let's Encrypt certificate, renewal,
+  HTTP → HTTPS redirect, HTTP/2 and HTTP/3. Certificates live in the `caddy-data` volume — keep it across deploys.
+- **Client IP:** no `trusted_proxies` are configured, so Caddy discards any `X-Forwarded-For/-Proto/-Host` a client
+  sends and sets them from the real connection. `X-Real-IP` and `Forwarded` are removed. Next.js forwards the header
+  unchanged on the rewrite; the backend (`server.forward-headers-strategy: native`, Tomcat RemoteIpValve) trusts it
+  only from private-network peers and takes the right-most untrusted entry. Result: the rate limiter and the stored IP
+  hash use the real visitor address and cannot be spoofed. If a CDN is ever put in front, its ranges must be added as
+  `trusted_proxies` first.
+- **Request id:** `X-Request-Id` is overwritten with a fresh UUID per request; it appears in Caddy's JSON access log,
+  is forwarded to the backend (MDC `http.request.id`) and returned to the client.
+- **Headers:** `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`/`preload` until every subdomain is
+  HTTPS-only), `X-Content-Type-Options: nosniff` for API responses too; `Server` and `Via` removed.
+- **Body size:** 64 KB guard on `/api/*` (also chunked). The exact 16 KB limit with a problem+json 413 is the backend's.
+- Container health: a non-published `http://:2020/healthz` endpoint.
+
+## 3. Security headers (Next.js — `frontend/src/config/security-headers.ts`)
+
+| Header | Value |
+|---|---|
+| `Content-Security-Policy` | `default-src 'self'`; `script-src 'self' 'unsafe-inline'`; `style-src 'self' 'unsafe-inline'`; `img-src 'self' data: blob:`; `font-src 'self'`; `connect-src 'self'`; `worker-src 'self' blob:`; `manifest-src 'self'`; `media-src 'self'`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`; `frame-ancestors 'none'` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `X-Frame-Options` | `DENY` |
+| `Permissions-Policy` | camera, microphone, geolocation, payment, usb, browsing-topics disabled |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `Strict-Transport-Security` | set by Caddy (§2) |
+
+The site loads nothing from other origins (fonts are self-hosted by `next/font`, images are local). `'unsafe-inline'`
+for scripts is required by the inline bootstrap scripts of the App Router unless every page uses per-request nonces;
+the site renders no user-supplied HTML, so the residual risk is low. **Upgrade path:** nonce-based CSP via
+`src/proxy.ts` (forces dynamic rendering of every page, including the style guide).
+
+Verified with the production image in a real browser: no CSP violations while loading `/az`, scrolling the whole
+page, the WebGL hero, fonts (Onest, Fraunces), images, and submitting the contact form.
+
+## 4. Database roles
+
+| Role | Created by | Rights | Used by |
+|---|---|---|---|
+| `POSTGRES_USER` (`devtech_admin`) | postgres image | superuser | init script, administration, backups — never the application |
+| `DEVTECH_FLYWAY_USERNAME` (`devtech_owner`) | `deploy/postgres/init/10-roles.sh` | owner of the database and `public` schema | Flyway (`spring.flyway.user`, prod profile) |
+| `DEVTECH_DB_USERNAME` (`devtech_app`) | `10-roles.sh` | `CONNECT`; `SELECT` on content; `INSERT, UPDATE` on `contact_message`; no DDL, no `DELETE`/`TRUNCATE`, no access to `flyway_schema_history` | the application datasource |
+
+- Table privileges are applied by the Flyway callback `backend/src/main/resources/db/migration/afterMigrate.sql`
+  after every migrate (idempotent; new tables are readable by default; a migration needing more must grant it there).
+- `10-roles.sh` runs only when the data volume is created. Passwords are passed as psql variables (quoted by psql).
+- `PUBLIC` may not connect to the database or create objects in `public`.
+- The connection stays inside the `db` network (no TLS needed there). With a managed database later, use
+  `sslmode=verify-full` in `DEVTECH_DB_URL`.
+- PostgreSQL error details are kept out of exception messages (`logServerErrorDetail=false`), so a constraint
+  violation never logs row values.
+
+Verified: integration test `RuntimeDatabaseRoleIntegrationTest` (whole app as the runtime role) and in the local
+production stack (tables owned by `devtech_owner`; `devtech_app` gets "permission denied" for `CREATE TABLE` and
+`DELETE`).
+
+## 5. Health checks
+
+| Service | Check | Meaning |
+|---|---|---|
+| postgres | `pg_isready` | accepts connections |
+| backend | `GET /actuator/health/readiness` (bash `/dev/tcp`, the JRE image has no curl) | app ready **and database reachable**; SMTP is never part of health |
+| backend | `GET /actuator/health/liveness` | process alive (available for monitoring) |
+| frontend | `GET /healthz` (Node `fetch`) | Next.js server alive; deliberately independent of the backend |
+| caddy | `GET http://127.0.0.1:2020/healthz` | Caddy serving |
+
+Start order follows health: postgres → backend → frontend → caddy (`depends_on: condition: service_healthy`).
+Verified: with PostgreSQL stopped, readiness → 503 while liveness stays 200 and the pages keep rendering; both
+recover when the database is back. An SMTP failure records `FAILED` on the message and leaves the backend healthy.
+
+## 6. Logging
+
+- **Backend:** JSON lines (Elastic Common Schema) in the prod profile: `@timestamp`, `log.level`, `log.logger`,
+  `service.name`, `message`, `http.request.id`. Contact logs contain only the message id and locale — never name,
+  email, subject or message (verified by `ProdProfileTest` and by scanning the stack's logs).
+- **Caddy:** JSON access log (client IP, method, URI, status, duration, request id); request bodies are never logged;
+  `Authorization`/`Cookie` values are redacted by Caddy.
+- All containers use the json-file driver with rotation (10 MB × 5 files).
+- Note: IP addresses in Caddy's access log are personal data; the rotation above limits retention to a few days.
+
+## 7. Rate limiting and scaling
+
+The limiter (3 / 10 min, 10 / day per IP) is in memory, which is correct for the single backend instance of
+Variant A. If more than one backend instance is ever needed, move the counters to PostgreSQL (no new technology): a
+small table keyed by the salted IP hash with time buckets, checked and incremented in one statement
+(`INSERT … ON CONFLICT … DO UPDATE … RETURNING`), and an hourly cleanup — or count recent `contact_message` rows per
+`ip_hash`, which already exist with `created_at`.
+
+## 8. CI — `.github/workflows/ci.yml`
 
 Runs on every push to `main`, every pull request, manually, and as the first step of every deploy.
 
 | Job | Steps |
 |---|---|
-| Backend · build & test | Java 25 (Temurin) → `./mvnw verify` (unit, MockMvc and Testcontainers PostgreSQL tests); test reports uploaded on failure |
+| Backend · build & test | Java 25 (Temurin) → `./mvnw verify` (unit, MockMvc, real-HTTP and Testcontainers PostgreSQL tests); test reports uploaded on failure |
 | Frontend · lint, types, test, build | Node 24 → `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build` |
-| Docker images · build | `docker build` of `backend/` and `frontend/` (nothing pushed) |
+| Docker images · build | validate `deploy/compose.yml` and `deploy/Caddyfile`; `docker build` of `backend/` and `frontend/` (nothing pushed); on failure the end of the build log is shown as an annotation and in the job summary |
 
-All three jobs are required; any failing step fails the run. Recommended once the repository is pushed:
-protect `main` and require these three checks before merging.
+All three jobs are required; any failing step fails the run. Recommended: protect `main` and require these checks.
 
-## 3. Images
+## 9. Images
 
 | Image | Base | Notes |
 |---|---|---|
 | `backend/Dockerfile` | `eclipse-temurin:25-jdk-noble` → `25-jre-noble` | Tests skipped in the image (CI runs them); non-root `app` user; `SPRING_PROFILES_ACTIVE=prod`; `MaxRAMPercentage=75` |
-| `frontend/Dockerfile` | `node:24-alpine` | Next.js standalone output (`NEXT_OUTPUT=standalone`); non-root `node` user; `API_INTERNAL_URL` defaults to `http://backend:8080` (build and run time) |
+| `frontend/Dockerfile` | `node:24-alpine` | Next.js standalone output (`NEXT_OUTPUT=standalone`); non-root `node` user; only `.next/cache` writable; `API_INTERNAL_URL` defaults to `http://backend:8080` (build and run time) |
 
-Local check (2026-12-05): backend image 555 MB, frontend 298 MB; both run as non-root. Started against the Compose
-PostgreSQL, the backend ran with the `prod` profile and validated 7 Flyway migrations; through the frontend container
-`/` → 307 `/az`, `/az` and `/en` 200, `/api/v1/faqs?lang=az` 200 (rewrite → backend → DB), invalid contact 400, and
-`/_next/image` served. The backend image has no `curl`/`wget`; the container health check is added with the production
-Compose file (Stage 3).
+In `compose.yml` both run with a read-only root filesystem (tmpfs for `/tmp` and the Next.js cache), all Linux
+capabilities dropped and `no-new-privileges`. Neither image contains secrets (`.dockerignore` excludes `.env*`).
 
-Neither image contains secrets: `.dockerignore` excludes every `.env*` file, and all configuration is provided at
-runtime by the server's `.env`.
-
-## 4. Deploy — `.github/workflows/deploy.yml`
+## 10. Deploy — `.github/workflows/deploy.yml`
 
 Manual (`workflow_dispatch`) only:
 
 1. Full CI on the selected commit.
 2. Build both images and push them to GHCR as `ghcr.io/<owner>/<repo>/{backend,frontend}:<commit-sha>`.
 3. Job in the GitHub Environment **`production`** (configure *required reviewers* so each deploy needs approval):
-   SSH to the server with a pinned host key, log in to GHCR with the short-lived job token, `docker compose pull`
-   and `up -d` with `IMAGE_TAG=<commit-sha>`, log out again.
-4. Smoke test over HTTPS: `/az`, `/en` and `/api/v1/faqs?lang=az` (through Next.js to the backend and PostgreSQL).
+   SSH with a pinned host key, log in to GHCR with the short-lived job token, write `IMAGE_TAG=<commit-sha>` into the
+   server's `.env`, `docker compose pull` and `up -d --wait` (waits for every health check), log out again.
+4. Smoke test over HTTPS: `/az`, `/en` and `/api/v1/faqs?lang=az`.
 
-Required in the `production` environment (none exist yet; created in Stage 5):
+Rollback: run the Deploy workflow on the previous commit (its images are still in GHCR), or on the server set the
+previous `IMAGE_TAG` in `.env` and run `docker compose up -d --wait`.
+
+Required in the `production` environment (created in Stage 5):
 
 | Kind | Name | Purpose |
 |---|---|---|
@@ -68,9 +164,33 @@ Required in the `production` environment (none exist yet; created in Stage 5):
 | Variable | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` | Server address, deploy user, directory with `compose.yml` + `.env` |
 | Variable | `SITE_URL` | Public HTTPS URL used for the smoke test |
 
-Rollback: run the server-side `docker compose up -d` with the previous `IMAGE_TAG` (procedure documented in Stage 5).
+## 11. Production configuration
 
-## 5. Dependency updates — `.github/dependabot.yml`
+All values live in `deploy/.env` on the server only (template: `deploy/.env.example`, `chmod 600`). Compose refuses
+to start when a required value is missing. Variables: `DEVTECH_SITE_DOMAIN`, `DEVTECH_IMAGE_REGISTRY`, `IMAGE_TAG`,
+`POSTGRES_DB/USER/PASSWORD`, `DEVTECH_FLYWAY_USERNAME/PASSWORD`, `DEVTECH_DB_USERNAME/PASSWORD`,
+`DEVTECH_IP_HASH_SALT`, `DEVTECH_MAIL_*`, `DEVTECH_CONTACT_*`.
+
+## 12. Local verification of the production stack (2026-12-05)
+
+The stack ran locally with locally built images, a throw-away `.env` (random values) and `DEVTECH_SITE_DOMAIN=localhost`
+(Caddy's internal CA) on ports 8088/8443; the test project and its volumes were removed afterwards. Results:
+
+- All four services healthy with the hardening from `compose.yml`: frontend and backend read-only with all
+  capabilities dropped, Caddy with only `NET_BIND_SERVICE`, all with `no-new-privileges`.
+- `/` → 307 `/az`; `/az`, `/en`, `/api/v1/faqs?lang=az`, `/healthz` → 200; `http://…/az` → 308 to HTTPS;
+  `/actuator/health` through Caddy is a Next.js page, never the backend.
+- Headers on pages and API responses as in §2–§3.
+- Spoofing: three contact posts with fake `X-Forwarded-For`, `X-Real-IP` and `Forwarded` values were all attributed to
+  the real client — identical `ip_hash`, equal to SHA-256(salt + the client IP in Caddy's log) — and the rate limit hit
+  on schedule.
+- Single-emoji name → 400 `fullName.tooShort` (was a 500 before).
+- 20 KB body, chunked or with `Content-Length` → backend problem+json 413; 100 KB chunked → Caddy 413.
+- Same request id in the Caddy access log and the backend JSON log; client-supplied ids replaced.
+- No test name, email, subject or message text in any container log.
+
+## 13. Dependency updates — `.github/dependabot.yml`
 
 Weekly PRs for Maven, npm, Dockerfile base images and GitHub Actions; minor/patch updates grouped per ecosystem,
-majors one at a time (check them against ARCHITECTURE §3 before merging).
+majors one at a time. Major updates of TypeScript, ESLint and `@types/node` are ignored (ARCHITECTURE §3). The Caddy
+and PostgreSQL images in `deploy/compose.yml` are pinned and updated by hand.

@@ -85,12 +85,18 @@ Request:
 |---|---|
 | `202 Accepted` | Message stored as `PENDING`; the team notification is sent (or retried) in the background. Empty body. Also returned when the honeypot is filled (silently discarded, nothing stored). |
 | `400 Bad Request` | Validation failed — see error format. Also malformed JSON (problem without `errors`). |
-| `413 Content Too Large` | Body over 16 KB (`urn:devtech:problem:payload-too-large`). |
+| `413 Content Too Large` | Body over 16 KB, whether declared by `Content-Length` or sent chunked (`urn:devtech:problem:payload-too-large`). In production Caddy also rejects `/api/*` bodies over 64 KB before they reach the app. |
 | `415 Unsupported Media Type` | Body is not `application/json`. |
 | `429 Too Many Requests` | Rate limit exceeded (3 per 10 minutes, 10 per day, per client IP; `urn:devtech:problem:rate-limited`). `Retry-After` header in seconds. Counted before validation. |
 
 Processing order: rate limit → honeypot → validation → store → `202` → notification after commit.
 Values are trimmed before validation; line breaks in `subject` become spaces.
+Length limits are counted in Unicode code points (an emoji is one character), matching the database `CHECK`
+constraints; the frontend counts the same way.
+
+Every response carries an `X-Request-Id` header (in production set by Caddy; ids that are missing or not
+`[A-Za-z0-9._:-]{8,64}` are replaced with a UUID). Quote it when reporting a problem: it appears in the proxy and
+backend logs.
 
 Contact validation codes (exactly **one per field**, by priority `required` → `tooShort` → `tooLong` → `invalid`):
 

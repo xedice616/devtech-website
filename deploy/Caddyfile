@@ -1,0 +1,49 @@
+# DevTech production edge (docs/DEPLOYMENT.md). Caddy is the only service with public ports.
+#
+#   Internet ─80/443─► Caddy ─► frontend:3000 (Next.js) ─/api/* rewrite─► backend:8080 (private network)
+#
+# DEVTECH_SITE_DOMAIN: the public host name(s), e.g. "example.az" or "example.az, www.example.az".
+# Caddy obtains and renews the TLS certificate automatically and redirects HTTP to HTTPS.
+{
+	# No proxy or CDN sits in front of Caddy, so no `trusted_proxies` are configured (Caddy's default):
+	# X-Forwarded-For / -Proto / -Host sent by a client are discarded and replaced with the real connection values.
+	# If a CDN is added later, list its address ranges in `servers { trusted_proxies static … }` first.
+}
+
+{$DEVTECH_SITE_DOMAIN} {
+	encode zstd gzip
+
+	# One id per request, overwriting anything the client sent. Logged here and forwarded to the backend through
+	# Next.js, so both log streams can be joined (backend RequestIdFilter, MDC key http.request.id).
+	request_header X-Request-Id {http.request.uuid}
+	# The backend reads only X-Forwarded-For; drop the other client-IP headers so nothing downstream can mistake them.
+	request_header -X-Real-IP
+	request_header -Forwarded
+
+	header {
+		# Only Caddy knows the connection is HTTPS. No includeSubDomains/preload until every subdomain serves HTTPS.
+		Strict-Transport-Security "max-age=31536000"
+		# Next.js sets the full header set on pages; API responses come from the backend, so repeat nosniff here.
+		X-Content-Type-Options "nosniff"
+		-Server
+		-Via
+	}
+
+	# Coarse guard against large uploads (also chunked ones). The backend enforces the exact 16 KB limit and answers
+	# with its problem+json 413, so this limit is deliberately higher.
+	request_body /api/* {
+		max_size 64KB
+	}
+
+	reverse_proxy frontend:3000
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Container-local health endpoint for the Compose health check; this port is not published.
+http://:2020 {
+	respond /healthz "ok" 200
+}
