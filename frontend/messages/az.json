@@ -1,0 +1,165 @@
+{
+  "metadata": {
+    "title": "DevTech",
+    "description": "DevTech-in rəsmi veb-saytı."
+  },
+  "a11y": {
+    "skipToContent": "Əsas məzmuna keç",
+    "homeLink": "DevTech — səhifənin əvvəlinə",
+    "logoAlt": "DevTech loqosu",
+    "mainNavigation": "Əsas naviqasiya",
+    "mobileNavigation": "Mobil naviqasiya",
+    "menu": "Menyu",
+    "footerNavigation": "Altbilgi naviqasiyası",
+    "openMenu": "Menyunu aç",
+    "closeMenu": "Menyunu bağla",
+    "languageSwitcher": "Dil seçimi",
+    "switchLanguage": "{language} dilinə keç",
+    "currentLanguage": "Cari dil: {language}",
+    "opensInNewTab": "(yeni pəncərədə açılır)",
+    "required": "məcburi",
+    "close": "Bağla",
+    "loading": "Yüklənir…"
+  },
+  "nav": {
+    "home": "Ana səhifə",
+    "about": "Haqqımızda",
+    "paths": "Yolunu tap",
+    "team": "Komanda",
+    "mentors": "Mentorlar və spikerlər",
+    "projects": "Layihələr",
+    "stories": "Hekayələr",
+    "partners": "Tərəfdaşlar",
+    "faq": "Sual-cavab",
+    "contact": "Əlaqə"
+  },
+  "navShort": {
+    "about": "Haqqımızda",
+    "paths": "Yolunu tap",
+    "team": "Komanda",
+    "mentors": "Mentorlar",
+    "projects": "Layihələr",
+    "stories": "Hekayələr",
+    "faq": "Sual-cavab"
+  },
+  "header": {
+    "contactCta": "Bizə yaz"
+  },
+  "language": {
+    "az": "Azərbaycan",
+    "en": "English",
+    "azShort": "AZ",
+    "enShort": "EN"
+  },
+  "footer": {
+    "sectionsTitle": "Bölmələr",
+    "contactTitle": "Əlaqə",
+    "contactCta": "Bizə yazın",
+    "copyright": "© {year} DevTech"
+  },
+  "common": {
+    "learnMore": "Ətraflı",
+    "showMore": "Daha çox göstər",
+    "showLess": "Daha az göstər",
+    "close": "Bağla",
+    "back": "Geri",
+    "retry": "Yenidən cəhd et",
+    "sending": "Göndərilir…"
+  },
+  "form": {
+    "optional": "istəyə bağlı",
+    "fullName": "Ad və soyad",
+    "email": "E-poçt",
+    "subject": "Mövzu",
+    "message": "Mesaj",
+    "submit": "Göndər",
+    "errors": {
+      "required": "Bu sahəni doldurun.",
+      "invalid": "Dəyər düzgün deyil.",
+      "emailInvalid": "Düzgün e-poçt ünvanı daxil edin.",
+      "tooShort": "Ən azı {min} simvol olmalıdır.",
+      "tooLong": "Ən çoxu {max} simvol ola bilər.",
+      "summary": "Formada {count, plural, one {# xəta} other {# xəta}} var. Zəhmət olmasa düzəldin."
+    }
+  },
+  "status": {
+    "sectionUnavailable": "Bu bölmə müvəqqəti olaraq əlçatan deyil.",
+    "empty": "Hələ heç nə əlavə olunmayıb."
+  },
+  "enums": {
+    "level": {
+      "BEGINNER": "Başlanğıc",
+      "INTERMEDIATE": "Orta",
+      "ADVANCED": "İrəli"
+    },
+    "projectStatus": {
+      "IN_DEVELOPMENT": "Hazırlanır",
+      "ACTIVE": "Aktiv",
+      "COMPLETED": "Tamamlanıb"
+    },
+    "personCategory": {
+      "TEAM": "Komanda",
+      "MENTOR": "Mentor",
+      "SPEAKER": "Spiker"
+    },
+    "storyCategory": {
+      "ACTIVITY": "Fəaliyyətlər",
+      "MEMBER_STORY": "Üzv hekayələri"
+    },
+    "activityType": {
+      "WORKSHOP": "Seminar",
+      "HACKATHON": "Hakaton",
+      "IDEATHON": "İdeaton",
+      "EVENT": "Tədbir",
+      "COLLABORATION": "Əməkdaşlıq"
+    },
+    "partnerTier": {
+      "STRATEGIC": "Strateji tərəfdaş",
+      "PARTNER": "Tərəfdaş",
+      "SUPPORTER": "Dəstəkçi"
+    }
+  },
+  "home": {
+    "sectionPending": "Bu bölmənin məzmunu növbəti mərhələdə əlavə olunacaq."
+  },
+  "notFound": {
+    "title": "Səhifə tapılmadı",
+    "body": "Axtardığınız səhifə mövcud deyil.",
+    "back": "Ana səhifəyə qayıt"
+  },
+  "styleguide": {
+    "title": "Dizayn sistemi",
+    "intro": "DevTech interfeys komponentlərinin canlı icmalı. Bu səhifə yalnız inkişaf üçündür və axtarış sistemlərində indekslənmir.",
+    "sampleNotice": "Aşağıdakı mətnlər nümunədir — real məzmun deyil.",
+    "sampleTitle": "Nümunə başlıq",
+    "sampleText": "Bu, komponentin necə göründüyünü göstərmək üçün nümunə mətnidir.",
+    "sampleLongText": "Bu, uzun Azərbaycan sözlərinin və çoxsətirli mətnin komponenti pozmadığını yoxlamaq üçün daha uzun nümunə mətnidir.",
+    "sampleQuestion": "Nümunə sual?",
+    "sampleName": "Ad Soyad",
+    "sampleRole": "Nümunə vəzifə",
+    "toc": "Mündəricat",
+    "sections": {
+      "colors": "Rənglər",
+      "typography": "Tipoqrafiya",
+      "spacing": "Boşluqlar, radiuslar və kölgələr",
+      "buttons": "Düymələr",
+      "badges": "Nişanlar",
+      "cards": "Kartlar",
+      "forms": "Forma elementləri",
+      "feedback": "Bildirişlər və boş vəziyyətlər",
+      "disclosure": "Akkordeon və tablar",
+      "dialog": "Dialoq",
+      "avatars": "Avatarlar",
+      "brand": "Loqo və brend səthləri"
+    },
+    "surfaceLight": "Açıq səth",
+    "surfaceDark": "Tünd brend səthi",
+    "openDialog": "Dialoqu aç",
+    "dialogTitle": "Nümunə dialoq",
+    "tabOne": "Birinci tab",
+    "tabTwo": "İkinci tab",
+    "successMessage": "Əməliyyat uğurla tamamlandı.",
+    "errorMessage": "Xəta baş verdi. Yenidən cəhd edin.",
+    "infoMessage": "Məlumat xarakterli bildiriş."
+  }
+}

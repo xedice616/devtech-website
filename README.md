@@ -3,9 +3,9 @@
 Official website of the **DevTech** technology community — a bilingual (Azerbaijani / English) single-page site
 presenting the community, its team, mentors, projects, activities, partners, and opportunities.
 
-> **Project status:** Phase 1 complete — backend foundation (Spring Boot app, database schema, error handling,
-> OpenAPI, health). Next: Phase 2 (bilingual content API). Frontend is added in Phase 4.
-> See the [roadmap](docs/ARCHITECTURE.md#14-roadmap).
+> **Project status:** backend foundation, bilingual content API (placeholder content) and the frontend design
+> system are complete. Next: contact API and the landing-page sections.
+> See the [roadmap](docs/ARCHITECTURE.md#14-roadmap) and [implementation status](docs/ARCHITECTURE.md#18-implementation-status).
 
 ## Tech stack
 
@@ -24,12 +24,13 @@ Exact pinned versions: [docs/ARCHITECTURE.md § 3](docs/ARCHITECTURE.md#3-pinned
 
 ```
 devtech-website/
-├── frontend/            Next.js application (Phase 4+)
+├── frontend/            Next.js application — see frontend/README.md
 ├── backend/             Spring Boot application — see backend/README.md
 ├── docs/
 │   ├── ARCHITECTURE.md  Approved architecture, pinned versions, roadmap
 │   ├── API.md           REST API design
 │   ├── CONTENT-GUIDE.md How to update website content
+│   ├── DESIGN-SYSTEM.md Design tokens, components, accessibility rules
 │   ├── PRODUCT-STRATEGY.md, USER-PERSONAS.md, INFORMATION-ARCHITECTURE.md,
 │   └── USER-JOURNEYS.md, UX-WIREFRAMES.md   Product & UX architecture (V1)
 ├── docker-compose.yml   Local infrastructure: PostgreSQL + Mailpit
@@ -41,7 +42,7 @@ devtech-website/
 
 - Docker Desktop (Docker Engine + Compose v2)
 - Java 25 — backend (see [backend/README.md](backend/README.md) for running and testing)
-- Node.js 24 — from Phase 4
+- Node.js 24 — frontend (see [frontend/README.md](frontend/README.md))
 
 ## Local infrastructure
 
@@ -72,6 +73,7 @@ Stop: `docker compose down` · Stop and delete database data: `docker compose do
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Content guide](docs/CONTENT-GUIDE.md)
+- [Design system](docs/DESIGN-SYSTEM.md) — live preview at `/az/styleguide`
 - Product & UX (V1): [Strategy](docs/PRODUCT-STRATEGY.md) · [Personas](docs/USER-PERSONAS.md) ·
   [Information architecture](docs/INFORMATION-ARCHITECTURE.md) · [User journeys](docs/USER-JOURNEYS.md) ·
   [Wireframes & responsive strategy](docs/UX-WIREFRAMES.md)

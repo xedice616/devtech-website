@@ -61,12 +61,18 @@ Verified for compatibility on 2026-12-04.
 | next | **16.5.0** | App Router; `proxy.ts` replaces `middleware.ts` |
 | react / react-dom | **19.3.1** | Within Next's peer range `^19.0.0` |
 | typescript | **5.9.3** | See decision below |
-| tailwindcss / @tailwindcss/postcss | **4.3.x** | CSS-first configuration (`@theme`) |
+| tailwindcss / @tailwindcss/postcss | **4.3.5** | CSS-first configuration (`@theme`) |
 | next-intl | **4.16.3** | Locale routing + UI messages |
 | zod | **4.6.7** | Contact form schema |
 | react-hook-form | **7.92.0** | Contact form state |
 | openapi-typescript | **7.13.0** | Generates API types from the backend OpenAPI spec |
-| @types/react, @types/node | `^19`, `^24` | |
+| @types/react, @types/node | **19.3.3**, **24.19.4** | |
+| clsx | **2.1.1** | Class-name joining |
+| eslint / eslint-config-next | **9.39.5** / **16.5.0** | ESLint 9 flat config (ESLint 10 not yet adopted by the Next plugin set) |
+| vitest / vite / @vitejs/plugin-react | **5.1.2** / **8.4.1** / **6.3.1** | Unit + component tests (jsdom **31.0.1**) |
+| @testing-library/react / user-event / jest-dom | **16.3.3** / **14.6.14** / **8.0.0** | |
+| axe-core | **4.14.1** | Automated accessibility checks in tests |
+| Fonts | Fraunces + Onest via `next/font/google` | Chosen for full Azerbaijani glyph coverage; see `docs/DESIGN-SYSTEM.md` §3 |
 
 **TypeScript decision.** npm's `latest` tag is TypeScript **7.0** (the native Go compiler). Its package no
 longer exposes the classic compiler API (`exports["."]` resolves to `lib/version.cjs` only; the JS API is
@@ -338,7 +344,9 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | 1 · Backend foundation | ✅ Complete (2026-12-05) — see `backend/README.md` |
 | 2A · Product strategy & UX docs | ✅ Complete (2026-12-05) — `docs/PRODUCT-STRATEGY.md` and related docs |
 | 2B · Bilingual content API | ✅ Complete (2026-12-05) — six GET endpoints, placeholder content; see `docs/API.md` |
-| 3–7 | Not started |
+| 3 · Design system (roadmap phase 4, brought forward) | ✅ Complete (2026-12-05) — see `docs/DESIGN-SYSTEM.md`, `frontend/README.md` |
+| Contact API (roadmap phase 3) | Not started — deferred at the user's request |
+| Sections, a11y/SEO/perf, CI/CD (roadmap phases 5–7) | Not started |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
@@ -349,3 +357,10 @@ Phase 2B notes:
 - All content in `R__content_*.sql` is **placeholder** data (marked "Nümunə" / "Sample" / "[Placeholder]"; no real people, organizations or URLs). It must be replaced with approved real content before launch.
 - Partners are listed even without a translation (description optional); every other item without an `az` or requested-language translation is excluded.
 - `ContentTranslationCompletenessTest` is the CI gate for CONTENT-GUIDE rule 1 (both languages required).
+
+Design-system phase notes (requested as "Phase 3" on 2026-12-05; it is roadmap phase 4 without the API client, done before the Contact API — the §14 roadmap table itself is unchanged):
+- Next.js app scaffolded with the pinned versions (§3); locale routing `/az` `/en`, `proxy.ts` redirect, typed messages.
+- Landing page is a **skeleton**: header, the ten anchored sections in the approved order (name + "content comes in the next phase"), footer. Section content and the typed API client come with the sections phase.
+- Style guide at `/{locale}/styleguide` (noindex, unlinked); production visibility decided in Phase 7.
+- `next build` downloads the two fonts from Google Fonts at build time (self-hosted afterwards); builds need network access.
+- The logo is used only on the dark brand surface (its background is baked in); an official vector/transparent variant would allow light-surface use.

@@ -1,0 +1,165 @@
+{
+  "metadata": {
+    "title": "DevTech",
+    "description": "The official DevTech website."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "homeLink": "DevTech — back to top",
+    "logoAlt": "DevTech logo",
+    "mainNavigation": "Main navigation",
+    "mobileNavigation": "Mobile navigation",
+    "menu": "Menu",
+    "footerNavigation": "Footer navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "languageSwitcher": "Language",
+    "switchLanguage": "Switch to {language}",
+    "currentLanguage": "Current language: {language}",
+    "opensInNewTab": "(opens in a new tab)",
+    "required": "required",
+    "close": "Close",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "paths": "Find Your Path",
+    "team": "Team",
+    "mentors": "Mentors & Speakers",
+    "projects": "Projects",
+    "stories": "Stories",
+    "partners": "Partners",
+    "faq": "FAQ",
+    "contact": "Contact"
+  },
+  "navShort": {
+    "about": "About",
+    "paths": "Paths",
+    "team": "Team",
+    "mentors": "Mentors",
+    "projects": "Projects",
+    "stories": "Stories",
+    "faq": "FAQ"
+  },
+  "header": {
+    "contactCta": "Contact us"
+  },
+  "language": {
+    "az": "Azərbaycan",
+    "en": "English",
+    "azShort": "AZ",
+    "enShort": "EN"
+  },
+  "footer": {
+    "sectionsTitle": "Sections",
+    "contactTitle": "Contact",
+    "contactCta": "Write to us",
+    "copyright": "© {year} DevTech"
+  },
+  "common": {
+    "learnMore": "Learn more",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Try again",
+    "sending": "Sending…"
+  },
+  "form": {
+    "optional": "optional",
+    "fullName": "Full name",
+    "email": "Email",
+    "subject": "Subject",
+    "message": "Message",
+    "submit": "Send",
+    "errors": {
+      "required": "Please fill in this field.",
+      "invalid": "This value isn't valid.",
+      "emailInvalid": "Enter a valid email address.",
+      "tooShort": "Must be at least {min} characters.",
+      "tooLong": "Must be at most {max} characters.",
+      "summary": "The form has {count, plural, one {# error} other {# errors}}. Please fix them."
+    }
+  },
+  "status": {
+    "sectionUnavailable": "This section is temporarily unavailable.",
+    "empty": "Nothing has been added yet."
+  },
+  "enums": {
+    "level": {
+      "BEGINNER": "Beginner",
+      "INTERMEDIATE": "Intermediate",
+      "ADVANCED": "Advanced"
+    },
+    "projectStatus": {
+      "IN_DEVELOPMENT": "In development",
+      "ACTIVE": "Active",
+      "COMPLETED": "Completed"
+    },
+    "personCategory": {
+      "TEAM": "Team",
+      "MENTOR": "Mentor",
+      "SPEAKER": "Speaker"
+    },
+    "storyCategory": {
+      "ACTIVITY": "Activities",
+      "MEMBER_STORY": "Member stories"
+    },
+    "activityType": {
+      "WORKSHOP": "Workshop",
+      "HACKATHON": "Hackathon",
+      "IDEATHON": "Ideathon",
+      "EVENT": "Event",
+      "COLLABORATION": "Collaboration"
+    },
+    "partnerTier": {
+      "STRATEGIC": "Strategic partner",
+      "PARTNER": "Partner",
+      "SUPPORTER": "Supporter"
+    }
+  },
+  "home": {
+    "sectionPending": "This section's content will be added in the next phase."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist.",
+    "back": "Back to home"
+  },
+  "styleguide": {
+    "title": "Design system",
+    "intro": "A live overview of DevTech's interface components. This page is for development only and is not indexed by search engines.",
+    "sampleNotice": "The texts below are samples — not real content.",
+    "sampleTitle": "Sample title",
+    "sampleText": "This is sample text that shows how the component looks.",
+    "sampleLongText": "This is a longer sample text used to check that long words and multi-line copy never break the component.",
+    "sampleQuestion": "Sample question?",
+    "sampleName": "Full Name",
+    "sampleRole": "Sample role",
+    "toc": "Contents",
+    "sections": {
+      "colors": "Colours",
+      "typography": "Typography",
+      "spacing": "Spacing, radii and shadows",
+      "buttons": "Buttons",
+      "badges": "Badges",
+      "cards": "Cards",
+      "forms": "Form controls",
+      "feedback": "Messages and empty states",
+      "disclosure": "Accordion and tabs",
+      "dialog": "Dialog",
+      "avatars": "Avatars",
+      "brand": "Logo and brand surfaces"
+    },
+    "surfaceLight": "Light surface",
+    "surfaceDark": "Dark brand surface",
+    "openDialog": "Open dialog",
+    "dialogTitle": "Sample dialog",
+    "tabOne": "First tab",
+    "tabTwo": "Second tab",
+    "successMessage": "The action completed successfully.",
+    "errorMessage": "Something went wrong. Please try again.",
+    "infoMessage": "An informational message."
+  }
+}

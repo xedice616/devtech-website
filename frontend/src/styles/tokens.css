@@ -1,0 +1,189 @@
+/* =====================================================================================
+   DevTech design tokens (Tailwind CSS v4, CSS-first). Documented in docs/DESIGN-SYSTEM.md.
+
+   Layer 1 — palette (@theme): raw brand colours derived from the official logo
+             (near-black green background, cream "Dev", mint "Tech") plus a warm-green neutral ramp.
+   Layer 2 — semantic roles (:root / .surface-dark): what a colour is FOR (canvas, text, primary…).
+             Components use only semantic utilities (bg-canvas, text-fg, bg-primary…), so a whole
+             block switches to the dark brand surface by adding the class `surface-dark`.
+   Contrast of every text/background role pair is asserted in src/styles/tokens.test.ts (WCAG AA).
+   ===================================================================================== */
+
+@theme {
+  /* Only DevTech colours exist: Tailwind's default palette is removed on purpose. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+
+  /* Forest — primary brand green. 950 matches the logo's background. */
+  --color-forest-50: #eef6f1;
+  --color-forest-100: #ddede3;
+  --color-forest-200: #bbdaca;
+  --color-forest-300: #80b79b;
+  --color-forest-400: #4e9474;
+  --color-forest-500: #2b7556;
+  --color-forest-600: #1e5a40;
+  --color-forest-700: #17432f;
+  --color-forest-800: #103022;
+  --color-forest-900: #0a2117;
+  --color-forest-950: #05120c;
+
+  /* Mint — accent, sampled from the "Tech" wordmark. For dark surfaces only (low contrast on light). */
+  --color-mint-300: #b3e4c6;
+  --color-mint-400: #8ad4a9;
+  --color-mint-500: #5dba86;
+
+  /* Cream — warm light surfaces, sampled from the "Dev" wordmark. */
+  --color-cream-50: #fbfaf5;
+  --color-cream-100: #f5f3e9;
+  --color-cream-200: #ebe7d6;
+  --color-cream-300: #dcd6bf;
+  --color-cream-ink: #f1efe2; /* text on dark surfaces */
+  --color-cream-ink-muted: #b9c4bc; /* secondary text on dark surfaces */
+
+  /* Ink — warm green-tinted neutrals for text and lines on light surfaces. */
+  --color-ink-200: #d9ded9;
+  --color-ink-300: #b7c0bb;
+  --color-ink-400: #89958f;
+  --color-ink-500: #62716a;
+  --color-ink-600: #4a5951;
+  --color-ink-700: #33413a;
+  --color-ink-900: #142019;
+
+  /* Feedback */
+  --color-red-50: #fef3f2;
+  --color-red-300: #fda29b;
+  --color-red-700: #b42318;
+  --color-red-950: #2a0f0c;
+
+  /* ---------------------------------------------------------------- typography */
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, "Times New Roman", serif;
+
+  /* Fluid type scale: mobile (360px) → wide (1280px). */
+  --text-display: clamp(2.625rem, 1.55rem + 4.4vw, 5rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.025em;
+  --text-h1: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: clamp(1.875rem, 1.45rem + 1.8vw, 2.75rem);
+  --text-h2--line-height: 1.14;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h3: clamp(1.375rem, 1.24rem + 0.6vw, 1.75rem);
+  --text-h3--line-height: 1.25;
+  --text-h4: 1.125rem;
+  --text-h4--line-height: 1.4;
+  --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --text-lead--line-height: 1.6;
+  --text-eyebrow: 0.8125rem;
+  --text-eyebrow--line-height: 1.3;
+  --text-eyebrow--letter-spacing: 0.14em;
+
+  /* ---------------------------------------------------------------- shape & depth */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+
+  /* Shadows are tinted with forest-950 instead of black, so they read warm on cream. */
+  --shadow-xs: 0 1px 2px rgb(5 18 12 / 0.06);
+  --shadow-sm: 0 1px 3px rgb(5 18 12 / 0.08), 0 1px 2px rgb(5 18 12 / 0.04);
+  --shadow-md: 0 10px 28px -12px rgb(5 18 12 / 0.18), 0 2px 6px -2px rgb(5 18 12 / 0.06);
+  --shadow-lg: 0 28px 56px -20px rgb(5 18 12 / 0.28), 0 6px 14px -6px rgb(5 18 12 / 0.08);
+
+  /* ---------------------------------------------------------------- layout */
+  --container-content: 75rem; /* 1200px — page content width */
+  --container-prose: 45rem; /* 720px — FAQ, dialogs, long text */
+  --container-narrow: 40rem; /* 640px */
+  --spacing-section: clamp(4.5rem, 2.9rem + 6.5vw, 8rem); /* vertical rhythm between sections */
+  --spacing-gutter: clamp(1.25rem, 0.8rem + 2vw, 2.5rem); /* horizontal page padding */
+
+  /* ---------------------------------------------------------------- motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Not Tailwind namespaces — plain custom properties used by components and globals.css. */
+:root {
+  --header-h: 4rem; /* ≤ 64px on mobile (UX-WIREFRAMES §14.3) */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 450ms;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 4.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------- semantic roles: light (default) */
+:root,
+.surface-light {
+  --canvas: var(--color-cream-50);
+  --canvas-subtle: var(--color-cream-100);
+  --surface: var(--color-white);
+  --surface-muted: var(--color-cream-100);
+  --fg: var(--color-ink-900);
+  --fg-muted: var(--color-ink-600);
+  --fg-subtle: var(--color-ink-500);
+  --line: var(--color-ink-200); /* decorative dividers and card borders */
+  --line-strong: var(--color-ink-500); /* form-control borders: ≥ 3:1 (WCAG 1.4.11) */
+  --primary: var(--color-forest-700);
+  --primary-hover: var(--color-forest-800);
+  --on-primary: var(--color-cream-50);
+  --accent: var(--color-forest-600); /* links, active nav, icons */
+  --accent-soft: var(--color-forest-100);
+  --on-accent-soft: var(--color-forest-700);
+  --focus: var(--color-forest-600);
+  --danger: var(--color-red-700);
+  --danger-soft: var(--color-red-50);
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- semantic roles: dark brand surface */
+.surface-dark {
+  --canvas: var(--color-forest-950);
+  --canvas-subtle: var(--color-forest-900);
+  --surface: var(--color-forest-900);
+  --surface-muted: var(--color-forest-800);
+  --fg: var(--color-cream-ink);
+  --fg-muted: var(--color-cream-ink-muted);
+  --fg-subtle: var(--color-forest-300);
+  --line: rgb(241 239 226 / 0.12);
+  --line-strong: var(--color-forest-400);
+  --primary: var(--color-mint-400);
+  --primary-hover: var(--color-mint-300);
+  --on-primary: var(--color-forest-950);
+  --accent: var(--color-mint-400);
+  --accent-soft: var(--color-forest-800);
+  --on-accent-soft: var(--color-mint-300);
+  --focus: var(--color-mint-400);
+  --danger: var(--color-red-300);
+  --danger-soft: var(--color-red-950);
+  color-scheme: dark;
+}
+
+/* Semantic utilities: bg-canvas, text-fg, border-line, bg-primary, text-on-primary, ring-focus … */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-subtle: var(--canvas-subtle);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent-soft: var(--on-accent-soft);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
