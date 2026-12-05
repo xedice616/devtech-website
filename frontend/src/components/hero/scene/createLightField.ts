@@ -200,10 +200,18 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 60);
   camera.position.set(0, 0, CAMERA_Z);
 
+  // ---- Layout reads, cached: getBoundingClientRect() in the render loop would force a synchronous layout every
+  // frame. The rects only change on scroll, resize and the scroll dive, which invalidate the cache.
+  let rects: { container: DOMRect; anchor: DOMRect | null } | null = null;
+  const layout = () => (rects ??= { container: container.getBoundingClientRect(), anchor: anchor?.getBoundingClientRect() ?? null });
+  const invalidateLayout = () => {
+    rects = null;
+  };
+
   // ---- Screen ↔ world (plane z = 0)
   const ray = new Vector3();
   const screenToWorld = (clientX: number, clientY: number, out: Vector3) => {
-    const rect = container.getBoundingClientRect();
+    const rect = layout().container;
     const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
     ray.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -213,6 +221,7 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
 
   const render = () => renderer.render(scene, camera);
   const resize = () => {
+    invalidateLayout();
     const width = container.clientWidth || 1;
     const height = container.clientHeight || 1;
     renderer.setSize(width, height, false);
@@ -242,8 +251,8 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
   };
 
   const updateGuide = () => {
-    if (!anchor) return;
-    const r = anchor.getBoundingClientRect();
+    const r = layout().anchor;
+    if (!r) return;
     screenToWorld(r.left + r.width / 2, r.top + r.height * 0.62, uniforms.uGuide.value);
   };
 
@@ -266,7 +275,7 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
     dive += (progress - dive) * 0.12;
     camera.position.z = CAMERA_Z - dive * dive * 16;
     if (settings.pointerField && pointer.inside) {
-      const r = container.getBoundingClientRect();
+      const r = layout().container;
       const nx = ((pointer.x - r.left) / r.width) * 2 - 1;
       const ny = -((pointer.y - r.top) / r.height) * 2 + 1;
       camera.position.x += (nx * 0.6 - camera.position.x) * 0.04;
@@ -296,6 +305,7 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
   resizeObserver.observe(container);
   resize();
 
+  window.addEventListener("scroll", invalidateLayout, { passive: true });
   if (settings.animate) {
     interactionTarget.addEventListener("pointermove", onPointerMove, { passive: true });
     interactionTarget.addEventListener("pointerleave", onPointerLeave);
@@ -310,6 +320,7 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
   return {
     setProgress: (value) => {
       progress = value;
+      invalidateLayout(); // the guide's anchor moves with the dive (CSS --p)
     },
     setEnergy: (on) => {
       energyTarget = on ? 1 : 0;
@@ -319,6 +330,7 @@ export async function createLightField(options: LightFieldOptions): Promise<Ligh
       disposed = true;
       renderer.setAnimationLoop(null);
       resizeObserver.disconnect();
+      window.removeEventListener("scroll", invalidateLayout);
       interactionTarget.removeEventListener("pointermove", onPointerMove);
       interactionTarget.removeEventListener("pointerleave", onPointerLeave);
       interactionTarget.removeEventListener("pointerdown", onPointerDown);

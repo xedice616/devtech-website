@@ -57,6 +57,9 @@ services:
       - /tmp
       - /app/.next/cache       # Next.js data/image cache; rebuilt after a restart
     cap_drop: [ALL]
+    environment:
+      # Canonical URLs, hreflang, Open Graph, sitemap.xml, robots.txt and structured data (read at request time).
+      SITE_URL: ${DEVTECH_SITE_URL:?Set DEVTECH_SITE_URL in .env}
     networks: [edge, app]
     depends_on:
       backend:

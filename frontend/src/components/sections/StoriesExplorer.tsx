@@ -115,7 +115,7 @@ function ActivityBoard({ activities, pageLocale, onOpen }: { activities: StoryVi
             <ul className="board">
               {group.items.map((story) => (
                 <li key={story.slug}>
-                  <ActivityCard story={story} pageLocale={pageLocale} onOpen={onOpen} />
+                  <ActivityCard story={story} pageLocale={pageLocale} onOpen={onOpen} titleTag={upcoming.length > 0 ? "h4" : "h3"} />
                 </li>
               ))}
             </ul>
@@ -125,7 +125,13 @@ function ActivityBoard({ activities, pageLocale, onOpen }: { activities: StoryVi
   );
 }
 
-function ActivityCard({ story, pageLocale, onOpen }: { story: StoryView; pageLocale: string; onOpen: (slug: string) => void }) {
+/** `titleTag`: h4 under an "Upcoming"/"Past" group heading (h3), otherwise h3 directly under the section's h2. */
+function ActivityCard({ story, pageLocale, onOpen, titleTag: Title }: {
+  story: StoryView;
+  pageLocale: string;
+  onOpen: (slug: string) => void;
+  titleTag: "h3" | "h4";
+}) {
   const t = useTranslations();
   return (
     <article
@@ -150,7 +156,7 @@ function ActivityCard({ story, pageLocale, onOpen }: { story: StoryView; pageLoc
           {story.upcoming && <Badge className="badge-upcoming">{t("stories.upcoming")}</Badge>}
           {story.activityType && <Badge tone="outline">{t(`enums.activityType.${story.activityType}`)}</Badge>}
         </p>
-        <h4 className="activity__title">{story.title}</h4>
+        <Title className="activity__title">{story.title}</Title>
         {story.location && (
           <p className="flex items-center gap-1.5 text-sm text-fg-muted">
             <Icon name="mapPin" className="size-4" />
@@ -177,7 +183,7 @@ function MemberStoryCard({ story, pageLocale, onOpen }: { story: StoryView; page
   return (
     <article className="member-story" lang={story.locale !== pageLocale ? story.locale : undefined}>
       <Icon name="quote" className="member-story__quote" />
-      <h4 className="member-story__title">{story.title}</h4>
+      <h3 className="member-story__title">{story.title}</h3>
       {story.summary && <p className="text-fg-muted">{story.summary}</p>}
       <div className="member-story__footer">
         {story.subjectName && <Avatar name={story.subjectName} src={story.subjectPhotoUrl} size="sm" />}

@@ -100,6 +100,7 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/deploy.env" <<'EOF'
           DEVTECH_SITE_DOMAIN=example.test
+          DEVTECH_SITE_URL=https://example.test
           IMAGE_TAG=ci
           POSTGRES_PASSWORD=ci-only
           DEVTECH_FLYWAY_USERNAME=devtech_owner

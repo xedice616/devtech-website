@@ -57,7 +57,7 @@ export function Footer({ homeHref, sectionLinks = true }: { homeHref: string; se
               <Sticker name="sparkle" tone="lime" className="size-3.5" />
             </span>
           </p>
-          <LanguageSwitcher />
+          <LanguageSwitcher label={t("a11y.languageSwitcherFooter")} />
         </Container>
       </div>
     </footer>

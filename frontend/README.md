@@ -43,6 +43,7 @@ npm run build          # production build
 | `src/lib/format.test.ts` | Dates in both languages without day shift, date parts, "upcoming" |
 | `src/messages.test.ts` | `az.json` / `en.json` identical keys and ICU placeholders, no empty strings, nav labels for all sections, enum labels for every backend code |
 | `src/config/sections.test.ts` | Approved section order and anchors, 7 header links, 8 footer links |
+| `src/lib/seo.test.ts` | `SITE_URL` parsing (http(s) origin only; rejects malformed/non-web); per-locale metadata, Open Graph/Twitter, canonical + hreflang, sitemap, robots and `Organization`/`WebSite` JSON-LD with and without `SITE_URL`; `<` escaped so JSON-LD can't close the script tag |
 | `src/components/ui/__tests__/*` | Button (loading/busy), Alert roles, Avatar initials (AZ letters), Section landmarks, fields (label/hint/error wiring), Accordion, Tabs (keyboard), Dialog (open/close/Esc/focus return) — each with an axe check |
 | `src/components/layout/__tests__/layout.test.tsx` | Language switcher (path + `#section` carry-over), header links, mobile menu (10 links, closes on choice, focus return), footer (no external links) — with axe checks |
 
@@ -80,6 +81,22 @@ is the upgrade path), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Opti
 HSTS is set by Caddy in production (`docs/DEPLOYMENT.md` §3). `GET /healthz` returns `ok` (no cache) for the
 container health check and is excluded from locale routing in `proxy.ts`.
 
+## SEO & metadata
+
+All absolute URLs derive from a single config value, `SITE_URL` (`src/config/site.ts`, `src/lib/seo.ts`) — **no
+domain is hard-coded**. Set it to the public origin (e.g. `https://devtech.az`); in production Compose feeds it from
+`DEVTECH_SITE_URL`. It is read at request time, so metadata reflects the running host.
+
+- **Per page/locale:** `[locale]/layout.tsx` sets the localized `title` (template `%s · DevTech`), `description`,
+  Open Graph and Twitter card; `[locale]/page.tsx` adds the canonical URL and `hreflang` alternates (`az`, `en`,
+  with AZ as `x-default`) and renders `Organization` + `WebSite` JSON-LD (name, URL, logo, language only — no invented
+  contact data). Icons: `app/icon.jpeg`, `app/apple-icon.jpeg` (the unmodified logo).
+- **`app/sitemap.ts` / `app/robots.ts`** (request-time): the sitemap lists `/az` and `/en` with absolute hreflang
+  alternates; robots allows the site but disallows `/api/` and points at the sitemap.
+- **Without a valid `SITE_URL`** the site still serves, but emits no `metadataBase`, canonical, OG/Twitter image or
+  JSON-LD; `sitemap.xml` is empty and `robots.txt` returns `Disallow: /`, so a preview/unconfigured deployment is
+  never indexed under the wrong host. The `/{locale}/styleguide` page is always `noindex, nofollow`.
+
 ## Environment
 
 Copy `.env.example` to `.env.local`. `API_INTERNAL_URL` is the backend base URL as seen from the Next.js server:
@@ -90,3 +107,6 @@ Copy `.env.example` to `.env.local`. `API_INTERNAL_URL` is the backend base URL 
 - **Contact form:** the browser posts to `/api/v1/contact` on the same origin; `next.config.ts` rewrites `/api/*` to
   `API_INTERNAL_URL`. Rewrites are fixed at **build** time, so set `API_INTERNAL_URL` when running `next build`
   (without it there is no rewrite and the form reports a failure). Only a `202` counts as sent.
+- **`SITE_URL`** (optional, request-time): the public canonical origin for SEO metadata, the sitemap, robots and
+  JSON-LD (see **SEO & metadata**). Unset in local dev is fine — the pages render, just without absolute URLs, and
+  `robots.txt` returns `Disallow: /`.

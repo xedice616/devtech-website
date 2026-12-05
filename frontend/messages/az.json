@@ -1,7 +1,8 @@
 {
   "metadata": {
-    "title": "DevTech",
-    "description": "DevTech-in rəsmi veb-saytı."
+    "siteName": "DevTech",
+    "title": "DevTech — Texnologiya icması",
+    "description": "Öyrənmək, layihələr qurmaq və mentorlarla birlikdə inkişaf etmək üçün bir araya gələn icma."
   },
   "a11y": {
     "skipToContent": "Əsas məzmuna keç",
@@ -14,6 +15,7 @@
     "openMenu": "Menyunu aç",
     "closeMenu": "Menyunu bağla",
     "languageSwitcher": "Dil seçimi",
+    "languageSwitcherFooter": "Dil seçimi (səhifənin sonu)",
     "switchLanguage": "{language} dilinə keç",
     "currentLanguage": "Cari dil: {language}",
     "opensInNewTab": "(yeni pəncərədə açılır)",
@@ -181,6 +183,7 @@
     }
   },
   "mascot": {
+    "label": "Bələdçi",
     "showTip": "Bələdçinin ipucunu göstər",
     "hideTip": "Bələdçinin ipucunu gizlət",
     "closeTip": "İpucunu bağla",

@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { localeMetadata } from "@/lib/seo";
 import { fraunces, onest } from "../fonts";
 import "../globals.css";
 
@@ -13,11 +14,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale, namespace: "metadata" });
-  return {
-    title: { default: t("title"), template: `%s · ${t("title")}` },
-    description: t("description"),
-  };
+  return localeMetadata(hasLocale(routing.locales, locale) ? locale : routing.defaultLocale);
 }
 
 export const viewport: Viewport = {

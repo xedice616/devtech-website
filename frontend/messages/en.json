@@ -1,7 +1,8 @@
 {
   "metadata": {
-    "title": "DevTech",
-    "description": "The official DevTech website."
+    "siteName": "DevTech",
+    "title": "DevTech — Technology community",
+    "description": "A community that comes together to learn, build projects and grow alongside mentors."
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -14,6 +15,7 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "languageSwitcher": "Language",
+    "languageSwitcherFooter": "Language (footer)",
     "switchLanguage": "Switch to {language}",
     "currentLanguage": "Current language: {language}",
     "opensInNewTab": "(opens in a new tab)",
@@ -181,6 +183,7 @@
     }
   },
   "mascot": {
+    "label": "Guide",
     "showTip": "Show the guide's tip",
     "hideTip": "Hide the guide's tip",
     "closeTip": "Close tip",

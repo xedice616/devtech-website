@@ -20,7 +20,11 @@ export function localizedPath(pathname: string, target: Locale): string {
  * AZ | EN switch, always visible (also on mobile without opening the menu). The other language is a real link
  * (works without JS); it carries the current section hash so the visitor stays where they were.
  */
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher({ className, label }: {
+  className?: string;
+  /** Landmark name; pages with two switchers (header and footer) give each a distinct one. */
+  label?: string;
+}) {
   const locale = useLocale() as Locale;
   const pathname = usePathname() ?? `/${locale}`;
   const active = useActiveSection();
@@ -32,7 +36,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const clickHash = () => renderedHash || (active === "home" ? "" : window.location.hash);
 
   return (
-    <nav aria-label={t("a11y.languageSwitcher")} className={className}>
+    <nav aria-label={label ?? t("a11y.languageSwitcher")} className={className}>
       <ul className="flex items-center rounded-full border border-line p-0.5 text-[0.8125rem] font-semibold tracking-wide">
         {routing.locales.map((code) => {
           const current = code === locale;
@@ -50,7 +54,6 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                 <a
                   href={localizedPath(pathname, code) + renderedHash}
                   hrefLang={code}
-                  lang={code}
                   onClick={(event) => {
                     // The hash may have changed since render (scrolling); use the freshest value.
                     event.currentTarget.href = localizedPath(pathname, code) + clickHash();
@@ -58,6 +61,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                   className={cn(itemClasses, "text-fg-muted transition-colors hover:text-fg")}
                 >
                   <span aria-hidden="true">{short}</span>
+                  {/* The phrase is in the page language; hrefLang already tells assistive tech the target language. */}
                   <span className="sr-only">{t("a11y.switchLanguage", { language: name })}</span>
                 </a>
               )}

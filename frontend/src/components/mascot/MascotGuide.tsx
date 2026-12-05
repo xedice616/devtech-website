@@ -101,6 +101,15 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
     let sleepy = false;
     let frame = 0;
     let lastSide = "";
+    let lastTransform = "";
+    // Frames in a row with an unchanged target: once settled, the loop stops instead of reading layout every frame.
+    let lastGoal = "";
+    let stillFrames = 0;
+    // Only write data attributes when they change: an attribute write invalidates style even with the same value,
+    // and the loop runs every frame while an anchor is on screen.
+    const setData = (key: "moving" | "place", value: string) => {
+      if (root.dataset[key] !== value) root.dataset[key] = value;
+    };
 
     let tucked = false;
 
@@ -116,11 +125,14 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
         if (r.width <= 0) return null;
         return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width, top: r.top, bottom: r.bottom, h: r.height };
       };
+      // The guide sits under the sticky header (z-index), so an anchor only counts while it is below the header:
+      // otherwise the guide and its tip (with the close button) would be hidden behind it (WCAG 2.4.11).
+      const visibleTop = (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) - 8;
       const anchor = spot(`[data-mascot-anchor="${contextRef.current}"]`);
-      if (anchor && anchor.y > 0 && anchor.y < vh) return { ...anchor, anchored: true, rest: false };
+      if (anchor && anchor.top >= visibleTop && anchor.y < vh) return { ...anchor, anchored: true, rest: false };
       const rest = spot('[data-mascot-anchor="footer"]');
       if (rest && rest.y > 0 && rest.y < vh - rest.h * 0.6) return { ...rest, anchored: true, rest: true };
-      if (anchor && anchor.bottom > 0 && anchor.top < vh) return { ...anchor, anchored: true, rest: false };
+      if (anchor && anchor.top >= visibleTop && anchor.top < vh) return { ...anchor, anchored: true, rest: false };
       const dock = dockFor(contextRef.current, vw, vh);
       // Typing on a narrow screen: slide mostly off the right edge, leaving a small peek of light.
       if (tucked) return { ...dock, x: vw + dock.size * 0.18, anchored: false, rest: false };
@@ -145,9 +157,13 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
         pos.size = goal.size;
         root.style.setProperty("--mascot-size", `${Math.round(goal.size)}px`);
       }
-      mover.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
+      const transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
+      if (transform !== lastTransform) {
+        lastTransform = transform;
+        mover.style.transform = transform;
+      }
       const distance = Math.hypot(gx - pos.x, gy - pos.y);
-      root.dataset.moving = String(distance > 6);
+      setData("moving", String(distance > 6));
 
       if (pointer.active) {
         const look = lookVector(pointer.x - pos.x, pointer.y - pos.y, 4.5);
@@ -158,7 +174,7 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
       // Resting in the footer or tucked away: no speech bubble over the content.
       // (Setting null when it is already null is a no-op for React.)
       if (goal.rest || tucked) setTip(null);
-      root.dataset.place = goal.rest ? "rest" : tucked ? "tucked" : goal.anchored ? "anchor" : "dock";
+      setData("place", goal.rest ? "rest" : tucked ? "tucked" : goal.anchored ? "anchor" : "dock");
 
       const nextSide = bubbleSide(pos.x, window.innerWidth);
       if (nextSide !== lastSide) {
@@ -172,17 +188,34 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
         if (!reactionRef.current) setExpression(idle ? "sleepy" : "happy");
       }
 
-      // Anchors can move without any event (layout, CSS transforms), so the loop keeps tracking while one is on
-      // screen (one rect read per frame); docked, it stops once settled and wakes on input.
-      if (goal.anchored || (!reduced && (distance > 0.3 || pointer.active))) schedule();
+      // Anchors move with scrolling (incl. the hero's scroll-driven transform) and layout changes. While anchored the
+      // loop keeps tracking until the target has not moved for a while, then stops: reading rects every frame forces
+      // a synchronous layout per frame (measurable on slow phones). Scroll, resize, input and page-size changes
+      // (ResizeObserver below) wake it again; docked, it stops once settled as before.
+      const goalKey = `${Math.round(goal.x)},${Math.round(goal.y)},${Math.round(goal.size)}`;
+      stillFrames = goalKey === lastGoal ? stillFrames + 1 : 0;
+      lastGoal = goalKey;
+      const anchorMoving = goal.anchored && (stillFrames < 20 || distance > 0.3);
+      if (anchorMoving || (!reduced && (distance > 0.3 || pointer.active))) schedule();
     };
     const schedule = () => {
       if (!frame && document.visibilityState === "visible") frame = window.requestAnimationFrame(tick);
     };
+    // The loop may be stopped while the visitor is idle, so one tick is scheduled for when "sleepy" is due.
+    let sleepTimer = 0;
+    const armSleepTimer = () => {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = window.setTimeout(schedule, 30050);
+    };
     const wake = () => {
       lastActivity = performance.now();
+      stillFrames = 0;
+      armSleepTimer();
       schedule();
     };
+    // Content above an anchor can change size without a scroll (accordions, images, fonts): the page height changes.
+    const resized = typeof ResizeObserver === "function" ? new ResizeObserver(() => schedule()) : null;
+    resized?.observe(document.body);
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
@@ -267,11 +300,14 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
     document.addEventListener("pointerout", unreact);
     document.addEventListener("focusin", react);
     document.addEventListener("focusout", unreact);
+    armSleepTimer();
     tick();
 
     return () => {
       delete document.documentElement.dataset.guide;
       if (frame) window.cancelAnimationFrame(frame);
+      resized?.disconnect();
+      window.clearTimeout(sleepTimer);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
@@ -319,7 +355,8 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
   };
 
   return (
-    <div ref={rootRef} className="mascot" data-context={context} data-hop={hop || undefined} style={{ "--mascot-size": "88px" } as CSSProperties}>
+    // A labelled complementary landmark, so the guide's controls and tips are not loose content outside landmarks.
+    <aside ref={rootRef} aria-label={t("label")} className="mascot" data-context={context} data-hop={hop || undefined} style={{ "--mascot-size": "88px" } as CSSProperties}>
       <div ref={moverRef} className="mascot__mover" style={{ transform: "translate3d(-200px, -200px, 0)" }}>
         <div ref={fireflyRef} className="mascot__bob">
           <Firefly expression={expression} className="size-full" />
@@ -340,6 +377,6 @@ export function MascotGuide({ scene }: { scene: MascotScene }) {
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }

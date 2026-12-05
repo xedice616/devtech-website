@@ -34,7 +34,14 @@ describe("LanguageSwitcher", () => {
     const link = within(nav).getByRole("link", { name: "English dilinə keç" });
     expect(link).toHaveAttribute("href", "/en");
     expect(link).toHaveAttribute("hreflang", "en");
-    expect(link).toHaveAttribute("lang", "en");
+    // The accessible name is a phrase in the page language, so the link itself carries no other `lang` (WCAG 3.1.2).
+    expect(link).not.toHaveAttribute("lang");
+  });
+
+  it("accepts a distinct landmark name for a second switcher on the page", () => {
+    setPathname("/az");
+    renderIntl(<LanguageSwitcher label="Dil seçimi (səhifənin sonu)" />);
+    expect(screen.getByRole("navigation", { name: "Dil seçimi (səhifənin sonu)" })).toBeInTheDocument();
   });
 
   it("carries the current #section to the other locale on click", async () => {

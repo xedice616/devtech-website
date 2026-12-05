@@ -167,9 +167,17 @@ Required in the `production` environment (created in Stage 5):
 ## 11. Production configuration
 
 All values live in `deploy/.env` on the server only (template: `deploy/.env.example`, `chmod 600`). Compose refuses
-to start when a required value is missing. Variables: `DEVTECH_SITE_DOMAIN`, `DEVTECH_IMAGE_REGISTRY`, `IMAGE_TAG`,
-`POSTGRES_DB/USER/PASSWORD`, `DEVTECH_FLYWAY_USERNAME/PASSWORD`, `DEVTECH_DB_USERNAME/PASSWORD`,
+to start when a required value is missing. Variables: `DEVTECH_SITE_DOMAIN`, `DEVTECH_SITE_URL`, `DEVTECH_IMAGE_REGISTRY`,
+`IMAGE_TAG`, `POSTGRES_DB/USER/PASSWORD`, `DEVTECH_FLYWAY_USERNAME/PASSWORD`, `DEVTECH_DB_USERNAME/PASSWORD`,
 `DEVTECH_IP_HASH_SALT`, `DEVTECH_MAIL_*`, `DEVTECH_CONTACT_*`.
+
+`DEVTECH_SITE_URL` is the public canonical origin (e.g. `https://devtech.az`); Compose passes it to the frontend
+container as `SITE_URL`. The frontend reads it at request time for canonical/hreflang URLs, Open Graph/Twitter image
+URLs, the sitemap and JSON-LD. **No domain is hard-coded** — if `SITE_URL` is unset or not a valid `http(s)` URL the
+site still serves, but it emits no absolute URLs, `sitemap.xml` is empty and `robots.txt` returns `Disallow: /`, so an
+unconfigured or preview deployment is never indexed under the wrong host. `/robots.txt` and `/sitemap.xml` are
+request-time (`force-dynamic`) routes; `/api/` is disallowed for crawlers. The `/{locale}/styleguide` page is
+`noindex, nofollow`.
 
 ## 12. Local verification of the production stack (2026-12-05)
 

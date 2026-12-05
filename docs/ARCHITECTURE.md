@@ -298,6 +298,9 @@ devtech-website/
 - Production: Flyway runs as the schema owner, the app as a runtime role without DDL rights (`afterMigrate.sql`
   grants); only `/actuator/health` (+ liveness/readiness) exposed; Swagger off; no stack traces in responses;
   ECS JSON logs with request ids and no contact PII.
+- Indexing is controlled by `SITE_URL`: without a valid public origin the site emits no absolute URLs and
+  `robots.txt` returns `Disallow: /`, so an unconfigured or preview deployment is never indexed (§18 Stage 4,
+  DEPLOYMENT §11). `/api/` is disallowed for crawlers; the styleguide is `noindex`.
 - Dependabot for Maven, npm, Docker.
 
 ## 14. Roadmap
@@ -346,7 +349,8 @@ Each phase ends with a review; the next phase starts only after explicit approva
 
 1. Optional: official vector (SVG) / transparent logo variant for light backgrounds — see §15.
 2. Whether a person can hold multiple roles (mentor **and** speaker) or one primary `category` — decide before Phase 1 schema.
-3. Domain / Java base package (`az.devtech.website` is a placeholder) and canonical site URL.
+3. Domain / Java base package (`az.devtech.website` is a placeholder) and canonical site URL. The canonical URL is
+   config-driven (`SITE_URL` / `DEVTECH_SITE_URL`, §13, DEPLOYMENT §11); the real production domain is still unset.
 4. Production hosting and SMTP provider (Phase 7).
 5. Real bilingual content vs. clearly marked placeholders in Phase 2.
 6. ~~Environment variable collision on developer machines~~ — resolved with the `DEVTECH_` prefix (§13, §16).
@@ -363,7 +367,7 @@ Each phase ends with a review; the next phase starts only after explicit approva
 | 4 · Animated hero (part of roadmap phase 5) | ✅ Implemented (2026-12-05) — see `docs/DESIGN-SYSTEM.md` §8 |
 | 5 · Complete frontend: all sections, API client, contact form UI | ✅ Complete (2026-12-05) — see notes below, `docs/DESIGN-SYSTEM.md` §8.3 |
 | 6 · Backend & database integration: Contact API (roadmap phase 3) | ✅ Complete (2026-12-05) — see notes below |
-| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05), Stage 2 (CI/CD) and Stage 3 (security & infrastructure) done; see `docs/DEPLOYMENT.md` |
+| 7 · Production readiness: CI/CD, security, SEO/a11y/perf, deployment (roadmap phases 6–7) | In progress — Stage 1 (audit, Variant A approved 2026-12-05), Stage 2 (CI/CD), Stage 3 (security & infrastructure) and Stage 4 (SEO, accessibility & performance) done; Stage 5 (deployment) pending; see `docs/DEPLOYMENT.md` and `frontend/README.md` |
 
 Phase 1 notes:
 - `person.category` is a single value (`TEAM` / `MENTOR` / `SPEAKER`) exactly as approved; changing it later is a `V2__` migration.
@@ -435,3 +439,18 @@ Production readiness notes (requested as "Phase 7" on 2026-12-05):
   probes and Next.js `/healthz`; ECS JSON logs with `X-Request-Id` correlation. CI also validates the Compose file and
   Caddyfile. Verified on 2026-12-05: backend 199/199, frontend 138/138 + lint/types/build, and a full local run of the
   production stack (`docs/DEPLOYMENT.md` §12). No new dependencies.
+- Stage 4 (SEO, accessibility & performance), 2026-12-06: no redesign, no new dependencies, backend unchanged.
+  - **SEO.** Per-locale `title`/`description`, `metadataBase`, Open Graph + Twitter card, and a per-page canonical +
+    `hreflang` (`az`, `en`, AZ as `x-default`); `Organization` + `WebSite` JSON-LD; `app/sitemap.ts`, `app/robots.ts`,
+    `app/icon.jpeg` + `app/apple-icon.jpeg`. All absolute URLs derive from `SITE_URL` (config-driven, no hard-coded
+    domain); unset ⇒ no absolute URLs, empty sitemap, `robots` `Disallow: /`. Helpers in `frontend/src/config/site.ts`
+    and `frontend/src/lib/seo.ts` with `seo.test.ts`. The styleguide stays `noindex`. See `frontend/README.md`.
+  - **Accessibility (WCAG 2.2 AA).** Heading hierarchy fixed (`StoriesExplorer` h3/h4); the mascot is a labelled
+    `complementary` landmark that no longer covers the sticky header's focusable close control (2.4.11); the footer
+    language switcher has a distinct accessible name; the switcher link dropped a misleading `lang` attribute (3.1.2).
+    Measured: 0 axe violations across AZ/EN × desktop/mobile × motion/reduced-motion; keyboard reachable in order with
+    visible focus; modals trap focus and restore it; reduced motion disables the pinned hero and all animations.
+  - **Performance.** Removed forced synchronous layout from the mascot and WebGL rAF loops (cached
+    `getBoundingClientRect`, invalidated on resize/scroll), and stopped idle style writes. Animations preserved.
+    Lighthouse: desktop Performance 98 (AZ) / 100 (EN), mobile 77–80; A11y/Best-Practices/SEO 100 across the board.
+    Mobile TBT is dominated by the framework bootstrap long task and is effectively unchanged from baseline.
