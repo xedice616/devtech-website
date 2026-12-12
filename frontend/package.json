@@ -17,8 +17,8 @@
   },
   "dependencies": {
     "clsx": "2.1.1",
-    "next": "16.5.0",
-    "next-intl": "4.16.3",
+    "next": "16.5.1",
+    "next-intl": "4.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
@@ -35,11 +35,11 @@
     "@vitejs/plugin-react": "6.3.1",
     "axe-core": "4.14.1",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.1",
     "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }
